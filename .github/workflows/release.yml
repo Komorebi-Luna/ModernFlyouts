@@ -47,8 +47,6 @@ jobs:
             gh release upload $tag $zip $sha --clobber
           }
           else {
-            $extra = @()
-            if ($version -match '-') { $extra += '--prerelease' }
-            gh release create $tag $zip $sha --title "v$version" --generate-notes @extra
+            gh release create $tag $zip $sha --title "v$version" --generate-notes --latest
           }
           if ($LASTEXITCODE -ne 0) { throw "Publishing release $tag failed." }

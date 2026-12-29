@@ -1,5 +1,7 @@
 # ModernFlyouts Classic · v0.10.0-beta.6
 
+[![Latest release](https://img.shields.io/github/v/release/Komorebi-Luna/ModernFlyouts?label=release)](https://github.com/Komorebi-Luna/ModernFlyouts/releases/latest) [![Downloads](https://img.shields.io/github/downloads/Komorebi-Luna/ModernFlyouts/total)](https://github.com/Komorebi-Luna/ModernFlyouts/releases)
+
 [Komorebi-Luna 的社区分支](https://github.com/Komorebi-Luna/ModernFlyouts)，在 Windows 11 22H2 及以后的版本上，用 ModernFlyouts 重现 Windows 10 / Windows 11 21H2 的左上角音量与音乐控件。按音量键或媒体键即可看到当前曲目并控制播放；也可以切回上游布局，或退出并恢复 Windows 自带的底部音量条。
 
 ![Windows 11 23H2 上的经典面板，使用无声测试会话](docs/images/ClassicAudio.png)
@@ -8,7 +10,7 @@
 
 免安装 x64 版，已内置 .NET 桌面运行时，不需要管理员权限：
 
-**[下载 ModernFlyouts-0.10.0-beta.6-win-x64.zip](https://github.com/Komorebi-Luna/ModernFlyouts/releases/download/v0.10.0-beta.6/ModernFlyouts-0.10.0-beta.6-win-x64.zip)**（约 80 MB） · [SHA-256 校验文件](https://github.com/Komorebi-Luna/ModernFlyouts/releases/download/v0.10.0-beta.6/ModernFlyouts-0.10.0-beta.6-win-x64.zip.sha256) · [全部版本](https://github.com/Komorebi-Luna/ModernFlyouts/releases)
+**[下载 ModernFlyouts-0.10.0-beta.6-win-x64.zip](https://github.com/Komorebi-Luna/ModernFlyouts/releases/download/v0.10.0-beta.6/ModernFlyouts-0.10.0-beta.6-win-x64.zip)**（约 80 MB） · [SHA-256 校验文件](https://github.com/Komorebi-Luna/ModernFlyouts/releases/download/v0.10.0-beta.6/ModernFlyouts-0.10.0-beta.6-win-x64.zip.sha256) · [发布页与更新记录](https://github.com/Komorebi-Luna/ModernFlyouts/releases)
 
 1. 如果正在运行其他 ModernFlyouts（包括微软商店版或上游版），先从托盘退出。
 2. 下载 ZIP 并**完整解压**到任意文件夹，不要直接在压缩包里双击运行。
