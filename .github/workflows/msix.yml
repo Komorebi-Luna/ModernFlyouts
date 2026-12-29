@@ -88,6 +88,7 @@ jobs:
         run: |
           $ErrorActionPreference = 'Stop'
           Import-Certificate -FilePath $env:CER -CertStoreLocation 'Cert:\CurrentUser\TrustedPeople' | Out-Null
+          Import-Certificate -FilePath $env:CER -CertStoreLocation 'Cert:\CurrentUser\Root' | Out-Null
           $sig = Get-AuthenticodeSignature -LiteralPath $env:MSIX
           $sig | Format-List Status, StatusMessage, SignatureType, @{ n = 'Subject'; e = { $_.SignerCertificate.Subject } }
           if ($sig.Status -ne 'Valid') { throw "MSIX signature is not valid after trusting the certificate: $($sig.StatusMessage)" }
