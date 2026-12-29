@@ -4,7 +4,7 @@
 #include <winrt/Windows.Foundation.Collections.h>
 #include <winrt/Windows.ApplicationModel.h>
 #include <winrt/Windows.ApplicationModel.Activation.h>
-#include <winrt/Windows.Globalization.h>
+#include <winrt/Windows.System.UserProfile.h>
 #include <winrt/Windows.Storage.h>
 #include <winrt/Windows.UI.Core.h>
 #include <winrt/Windows.UI.ViewManagement.h>
@@ -58,9 +58,9 @@ struct App : ApplicationT<App>
     fire_and_forget Launch(hstring group)
     {
         auto lifetime = get_strong();
-        if (launching) return;
+        if (launching) co_return;
         launching = true;
-        choices.IsEnabled(false);
+        choices.IsHitTestVisible(false);
         try
         {
             co_await FullTrustProcessLauncher::LaunchFullTrustProcessForCurrentAppAsync(group);
@@ -73,7 +73,7 @@ struct App : ApplicationT<App>
             status.Text(e.message());
             Refresh();
         }
-        choices.IsEnabled(true);
+        choices.IsHitTestVisible(true);
         launching = false;
     }
 
@@ -86,7 +86,7 @@ struct App : ApplicationT<App>
             using namespace Windows::UI::ViewManagement;
             ApplicationView::PreferredLaunchViewSize({ 500, 590 });
             ApplicationView::PreferredLaunchWindowingMode(ApplicationViewWindowingMode::PreferredLaunchViewSize);
-            auto language = Windows::Globalization::GlobalizationPreferences::Languages().GetAt(0);
+            auto language = Windows::System::UserProfile::GlobalizationPreferences::Languages().GetAt(0);
             chinese = std::wstring_view(language).substr(0, 2) == L"zh";
             auto root = Markup::XamlReader::Load(LR"(
                 <ScrollViewer xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
