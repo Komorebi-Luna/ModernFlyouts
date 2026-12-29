@@ -1,5 +1,34 @@
 # Release Notes
 
+## v0.10.0-beta.6 · 2026-12-29 · Komorebi-Luna fork
+
+Based on [upstream beta.5](https://github.com/ModernFlyouts-Community/ModernFlyouts/tree/v0.10.0-beta.5) plus [the Polish translation update](https://github.com/ModernFlyouts-Community/ModernFlyouts/commit/ecf5708). [使用说明 / Portable guide](Portable.md) · [Test procedure](ClassicAudioTesting.md)
+
+### 新增与修复
+
+- Windows 11 22H2（内部版本 22621）及以后默认启用经典音频布局。沿用已有位置设置，首次运行默认左上角。左侧竖条支持拖动、滚轮和静音，右侧显示当前会话的曲名、歌手、可用封面和上一曲、播放或暂停、下一曲按钮。没有会话时按音量键只显示音量。
+- 在音频模块的「常规」中加入中英文布局开关，保留原有的音量与媒体互显选项。关闭经典布局后可以使用上游的多会话面板和进度条。
+- 修复第一次显示时漏识别新版 XAML 浮层和重复处理显示事件的问题。按窗口类、资源管理器进程、窗口层级与子窗口匹配，资源管理器重启后重新挂接。隐藏新版底部窗口时保留其内部控件，退出后由 Windows 恢复显示。
+- 音量键及媒体键增加键盘事件补充路径，识别带设备和修饰键标记的 Shell 消息，合并重复通知，避免旧按键记录长期阻止后续触发。按键仍由 Windows 和播放器处理。
+- 在新版 Windows 上改用系统媒体会话接口 GSMTC，跟踪当前会话和控制能力，处理同一应用的多个窗口、快速切歌时的过期封面、播放器退出时的空进程引用和重复音量订阅。旧系统保留原有窗口识别和 NPSM 路径。
+- 免安装版独立保存设置，修正跳转列表路径，隐藏依赖安装包的开机启动开关。移除上游 App Center 初始化和相关发布依赖、未使用的商店 SDK 及重复的 MVVM 包引用。更新隐私说明和分支链接。
+- 「关于」显示完整预发布版本号，文件版本为 `0.10.0.6`，MSIX 清单版本为 `0.10.6.0` 并声明媒体控制能力。新增自包含 x64 ZIP 构建脚本、校验文件生成、实测截图和无声测试播放器。
+
+### English summary
+
+- Added a switchable classic audio panel for build 22621 and later. Volume and media visibility preferences, placement and timeout still apply. The classic panel follows one Windows media session at a time.
+- Fixed first-show detection, duplicate triggers and stale trigger state. Reattach after Explorer restarts and hide only the matched XAML host. Pass keyboard input through to Windows.
+- Use GSMTC on newer Windows builds. Follow session changes, refresh button availability, discard stale artwork and handle players closing during initialization. Retain the older host and NPSM path on earlier builds.
+- Persist unpackaged preferences, correct jump list paths, remove the unavailable startup toggle in portable builds, and drop App Center, unused Store SDK and duplicate MVVM dependencies. Updated version reporting, the package manifest and privacy notes. Added a portable build script and silent test player.
+
+### 验证范围与限制 / Verification and limits
+
+Windows 11 23H2 x64 (22631) was tested with a simulated volume-down key, a silent Windows media session, four transport commands, two sessions from one application, session removal, layout persistence and restoration of the native OSD on exit. This is a desktop replacement. It leaves Windows system files and Quick Settings unchanged. Availability of metadata and buttons depends on the player.
+
+已实测 Windows 11 23H2 x64。尚未在 22H2、24H2 及后续系统、旧系统、ARM64 或 x86 上逐一验证，也未验证签名 MSIX、锁屏、全屏游戏或资源管理器重启。系统更新可能改变原生浮层的窗口结构，导致底部音量条仍会短暂显示。
+
+---
+
 ## v0.9
 
 ### Bug Fixes

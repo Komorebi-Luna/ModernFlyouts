@@ -18,10 +18,6 @@ namespace ModernFlyouts
             Thread thread = new(() => {
                 AppLifecycleManager.StartApplication(args, () =>
                 {
-#if RELEASE
-                    Microsoft.AppCenter.AppCenter.Start("26393d67-ab03-4e26-a6db-aa76bf989c21",
-                        typeof(Microsoft.AppCenter.Analytics.Analytics), typeof(Microsoft.AppCenter.Crashes.Crashes));
-#endif
                     InitializePrivateUseClasses();
 
                     AppDataMigration.Perform();
@@ -84,7 +80,8 @@ namespace ModernFlyouts
 
         public static string AppVersion
         {
-            get => Assembly.GetExecutingAssembly().GetName().Version.ToString();
+            get => Assembly.GetExecutingAssembly()
+                .GetCustomAttribute<AssemblyInformationalVersionAttribute>().InformationalVersion.Split('+')[0];
         }
 
         internal static void InitializePrivateUseClasses()

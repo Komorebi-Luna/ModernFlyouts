@@ -1,7 +1,5 @@
-Privacy Policy
+# Privacy in the Komorebi-Luna fork
 
-Personal Information Collection: ModernFlyouts does not collect, store, share or publish any personal information.
+The app reads Windows audio levels, media session metadata and key events to display and control the flyout. The fork does not include App Center analytics or crash reporting.
 
-Non-personal Information Collection:
-
-We use App Center to keep track of app usage, find bugs, and fix crashes. All information sent to App Center is anonymous and free of any user or contextual data.
+The unpackaged app stores preferences in `%LOCALAPPDATA%\Komorebi-Luna\ModernFlyouts\settings.json`. This includes options such as language, the selected display and the position of the panel. The app does not write song titles or keystrokes to that file. Packaged builds use Windows application settings.

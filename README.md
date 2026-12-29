@@ -1,3 +1,27 @@
+# ModernFlyouts Classic · v0.10.0-beta.6
+
+[Komorebi-Luna 的社区分支](https://github.com/Komorebi-Luna/ModernFlyouts) 在 Windows 11 22H2 及以后的版本上，通过 ModernFlyouts 重现 Windows 10 和 Windows 11 21H2 的左上角音量与音乐控件。按音量键即可查看当前曲目、控制播放。支持切回原有 ModernFlyouts 布局，也可以退出并恢复 Windows 自带的底部音量条。
+
+![Windows 11 23H2 上的经典面板，使用无声测试会话](docs/images/ClassicAudio.png)
+
+[使用说明](docs/Portable.md) · [更新日志 / Release notes](docs/release_notes.md) · [上游项目](https://github.com/ModernFlyouts-Community/ModernFlyouts)
+
+This fork restores a top-left Windows 10-style volume and playback panel on Windows 11 build 22621 and later. It uses Windows media sessions and leaves the system files untouched. The Microsoft Store links and badges in the original README below refer to upstream.
+
+### Build the portable x64 ZIP
+
+From the repository root on Windows with PowerShell 7 and the .NET 9 SDK, run
+
+```powershell
+./scripts/Publish-Portable.ps1
+```
+
+The script writes the self-contained ZIP and its SHA-256 checksum to `artifacts/`. See [testing instructions](docs/ClassicAudioTesting.md) for the silent media session probe.
+
+---
+
+## Original upstream README
+
 ![ModernFlyouts](ModernFlyouts/Assets/Images/Readme_Banner.png)
 
 #### An open source, modern, **Fluent Design-based** set of flyouts for Windows.
