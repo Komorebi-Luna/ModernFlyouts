@@ -99,7 +99,7 @@ namespace ModernFlyouts.Core.Media.Control
             mediaPlaybackDataSource = null;
             NPSession = null;
 
-            sourceAppInfo.Dispose();
+            sourceAppInfo?.Dispose();
             sourceAppInfo = null;
         }
 

@@ -1,11 +1,12 @@
-﻿using ModernFlyouts.Controls;
+﻿using CommunityToolkit.Mvvm.Input;
+using ModernFlyouts.Controls;
+using ModernFlyouts.Core.Interop;
 using ModernFlyouts.Core.Media.Control;
 using ModernFlyouts.Core.Utilities;
 using ModernFlyouts.Helpers;
 using ModernFlyouts.Utilities;
 using NAudio.CoreAudioApi;
 using System;
-using System.Collections.Generic;
 using System.Linq;
 using System.Windows;
 using System.Windows.Controls;
@@ -24,10 +25,35 @@ namespace ModernFlyouts
         private VolumeControl volumeControl;
         private SessionsPanel sessionsPanel;
         private TextBlock noDeviceMessageBlock;
-        private List<MediaSessionManager> mediaSessionManagers = new();
+        private MediaSessionManager sessionManager;
         private bool isVolumeFlyout = true;
 
         #region Properties
+
+        private bool useClassicLayout = AppDataHelper.UseClassicLayout;
+
+        public bool UseClassicLayout
+        {
+            get => useClassicLayout;
+            set
+            {
+                if (SetProperty(ref useClassicLayout, value))
+                    AppDataHelper.UseClassicLayout = value;
+            }
+        }
+
+        public MediaSession ActiveSession => sessionManager.CurrentMediaSession
+            ?? sessionManager.MediaSessions.FirstOrDefault();
+
+        public double Volume
+        {
+            get => volumeControl.VolumeSlider.Value;
+            set => volumeControl.VolumeSlider.Value = value;
+        }
+
+        public bool IsMuted { get; private set; }
+
+        public ICommand ToggleMuteCommand { get; private set; }
 
         public CompositeCollection AllMediaSessions { get; } = new();
 
@@ -76,7 +102,8 @@ namespace ModernFlyouts
             #region Volume control sub-module initialization
 
             volumeControl = new VolumeControl();
-            volumeControl.VolumeButton.Click += VolumeButton_Click;
+            ToggleMuteCommand = new RelayCommand(ToggleMute);
+            volumeControl.VolumeButton.Command = ToggleMuteCommand;
             volumeControl.VolumeSlider.ValueChanged += VolumeSlider_ValueChanged;
             volumeControl.VolumeSlider.PreviewMouseWheel += VolumeSlider_PreviewMouseWheel;
 
@@ -100,7 +127,7 @@ namespace ModernFlyouts
                 SecondaryContent = sessionsPanel;
             };
 
-            SetupMediaSessionManagers();
+            SetupMediaSessionManager();
 
             #endregion
 
@@ -150,7 +177,7 @@ namespace ModernFlyouts
 
         private void ValidateSecondaryContentVisible()
         {
-            SecondaryContentVisible = AnyMediaSessionsAvailable() && (!isVolumeFlyout || showGSMTCInVolumeFlyout);
+            SecondaryContentVisible = sessionManager?.ContainsAnySession() == true && (!isVolumeFlyout || showGSMTCInVolumeFlyout);
         }
 
         private void OnShowVolumeControlInGSMTCFlyoutChanged()
@@ -181,7 +208,8 @@ namespace ModernFlyouts
                 try
                 {
                     UpdateVolume(device.AudioEndpointVolume.MasterVolumeLevelScalar * 100);
-                    device.AudioEndpointVolume.OnVolumeNotification += AudioEndpointVolume_OnVolumeNotification;
+                    if (IsEnabled)
+                        device.AudioEndpointVolume.OnVolumeNotification += AudioEndpointVolume_OnVolumeNotification;
                 }
                 catch { }
 
@@ -223,12 +251,15 @@ namespace ModernFlyouts
                 _isInCodeValueChange = true;
                 volumeControl.VolumeSlider.Value = volume;
                 _isInCodeValueChange = false;
+                OnPropertyChanged(nameof(Volume));
+                OnPropertyChanged(nameof(IsMuted));
             });
         }
 
         private void UpdateVolumeGlyph(double volume)
         {
-            if (device != null && !device.AudioEndpointVolume.Mute)
+            IsMuted = device == null || device.AudioEndpointVolume.Mute;
+            if (!IsMuted)
             {
                 volumeControl.VolumeShadowGlyph.Visibility = Visibility.Visible;
                 if (volume >= 66)
@@ -269,7 +300,7 @@ namespace ModernFlyouts
             }
         }
 
-        private void VolumeButton_Click(object sender, RoutedEventArgs e)
+        private void ToggleMute()
         {
             if (device != null)
             {
@@ -301,22 +332,20 @@ namespace ModernFlyouts
 
         #region Media Control
 
-        private void SetupMediaSessionManagers()
+        private void SetupMediaSessionManager()
         {
-            var npMediaSessionManager = new NowPlayingMediaSessionManager();
-            mediaSessionManagers.Add(npMediaSessionManager);
+            sessionManager = NativeFlyoutHandler.UsesXamlFlyout
+                ? new GSMTCMediaSessionManager()
+                : new NowPlayingMediaSessionManager();
 
-            AllMediaSessions.Add(new CollectionContainer { Collection = npMediaSessionManager.MediaSessions });
-
-            npMediaSessionManager.MediaSessionsChanged += MediaSessionManager_MediaSessionsChanged;
+            AllMediaSessions.Add(new CollectionContainer { Collection = sessionManager.MediaSessions });
+            sessionManager.CurrentMediaSessionChanged += (_, _) => OnPropertyChanged(nameof(ActiveSession));
+            sessionManager.MediaSessionsChanged += (_, _) =>
+            {
+                OnPropertyChanged(nameof(ActiveSession));
+                ValidateSecondaryContentVisible();
+            };
         }
-
-        private void MediaSessionManager_MediaSessionsChanged(object sender, EventArgs e)
-        {
-            ValidateSecondaryContentVisible();
-        }
-
-        private bool AnyMediaSessionsAvailable() => mediaSessionManagers.Any(x => x.ContainsAnySession());
 
         #endregion
 
@@ -345,6 +374,7 @@ namespace ModernFlyouts
 
             if (device != null)
             {
+                device.AudioEndpointVolume.OnVolumeNotification -= AudioEndpointVolume_OnVolumeNotification;
                 device.AudioEndpointVolume.OnVolumeNotification += AudioEndpointVolume_OnVolumeNotification;
                 PrimaryContent = volumeControl;
             }
@@ -352,10 +382,7 @@ namespace ModernFlyouts
 
             ValidatePrimaryContentVisible();
 
-            foreach (var mediaSessionManager in mediaSessionManagers)
-            {
-                mediaSessionManager.OnEnabled();
-            }
+            sessionManager.OnEnabled();
         }
 
         protected override void OnDisabled()
@@ -372,10 +399,7 @@ namespace ModernFlyouts
             PrimaryContent = null;
             PrimaryContentVisible = false;
 
-            foreach (var mediaSessionManager in mediaSessionManagers)
-            {
-                mediaSessionManager.OnDisabled();
-            }
+            sessionManager.OnDisabled();
 
             AppDataHelper.AudioModuleEnabled = IsEnabled;
         }

@@ -42,7 +42,11 @@ namespace ModernFlyouts.Core.Media.Control
         public bool IsPlayOrPauseEnabled
         {
             get => isPlayOrPauseEnabled;
-            protected set => SetProperty(ref isPlayOrPauseEnabled, value);
+            protected set
+            {
+                if (SetProperty(ref isPlayOrPauseEnabled, value))
+                    (PlayOrPauseCommand as IRelayCommand)?.NotifyCanExecuteChanged();
+            }
         }
 
         private bool isPreviousEnabled;
@@ -50,7 +54,11 @@ namespace ModernFlyouts.Core.Media.Control
         public bool IsPreviousEnabled
         {
             get => isPreviousEnabled;
-            protected set => SetProperty(ref isPreviousEnabled, value);
+            protected set
+            {
+                if (SetProperty(ref isPreviousEnabled, value))
+                    (PreviousTrackCommand as IRelayCommand)?.NotifyCanExecuteChanged();
+            }
         }
 
         private bool isNextEnabled;
@@ -58,7 +66,11 @@ namespace ModernFlyouts.Core.Media.Control
         public bool IsNextEnabled
         {
             get => isNextEnabled;
-            protected set => SetProperty(ref isNextEnabled, value);
+            protected set
+            {
+                if (SetProperty(ref isNextEnabled, value))
+                    (NextTrackCommand as IRelayCommand)?.NotifyCanExecuteChanged();
+            }
         }
 
         private bool isShuffleEnabled;

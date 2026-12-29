@@ -368,4 +368,10 @@
   <data name="Settings.VerticalAlignment" xml:space="preserve">
     <value>垂直对齐</value>
   </data>
+  <data name="AudioFlyoutHelper.UseClassicLayout" xml:space="preserve">
+    <value>使用 Windows 10 经典音量和音乐控件</value>
+  </data>
+  <data name="AudioFlyoutHelper.ToggleMute" xml:space="preserve">
+    <value>静音或取消静音</value>
+  </data>
 </root>

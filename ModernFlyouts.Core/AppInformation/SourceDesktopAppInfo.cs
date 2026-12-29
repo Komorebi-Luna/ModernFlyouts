@@ -92,7 +92,8 @@ namespace ModernFlyouts.Core.AppInformation
         {
             base.Disconnect();
 
-            sourceProcess.Dispose();
+            // A media session can disappear before FetchInfosAsync finds its process.
+            sourceProcess?.Dispose();
             sourceProcess = null;
         }
 

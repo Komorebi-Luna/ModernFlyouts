@@ -24,6 +24,14 @@ namespace ModernFlyouts.Properties {
     [global::System.Runtime.CompilerServices.CompilerGeneratedAttribute()]
     public class Strings {
         
+        public static string AudioFlyoutHelper_UseClassicLayout {
+            get { return ResourceManager.GetString("AudioFlyoutHelper.UseClassicLayout", resourceCulture); }
+        }
+
+        public static string AudioFlyoutHelper_ToggleMute {
+            get { return ResourceManager.GetString("AudioFlyoutHelper.ToggleMute", resourceCulture); }
+        }
+
         private static global::System.Resources.ResourceManager resourceMan;
         
         private static global::System.Globalization.CultureInfo resourceCulture;

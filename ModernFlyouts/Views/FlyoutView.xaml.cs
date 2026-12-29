@@ -28,6 +28,7 @@ namespace ModernFlyouts.Views
             if (d is FlyoutView flyoutView)
             {
                 flyoutView.DataContext = e.NewValue;
+                flyoutView.ClassicAudio.DataContext = e.NewValue as AudioFlyoutHelper;
             }
         }
 

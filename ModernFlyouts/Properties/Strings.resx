@@ -497,4 +497,10 @@
   <data name="Settings.VerticalAlignment" xml:space="preserve">
     <value>Vertical alignment</value>
   </data>
+  <data name="AudioFlyoutHelper.UseClassicLayout" xml:space="preserve">
+    <value>Use the classic Windows 10 audio layout</value>
+  </data>
+  <data name="AudioFlyoutHelper.ToggleMute" xml:space="preserve">
+    <value>Mute or unmute</value>
+  </data>
 </root>

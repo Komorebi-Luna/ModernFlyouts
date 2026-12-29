@@ -102,6 +102,8 @@ namespace ModernFlyouts.Core.Media.Control
 
                 if (mediaSession != null)
                 {
+                    if (CurrentMediaSession == mediaSession)
+                        CurrentMediaSession = null;
                     mediaSession.Disconnect();
                     MediaSessions.Remove(mediaSession);
                     RaiseMediaSessionsChanged();
@@ -116,6 +118,7 @@ namespace ModernFlyouts.Core.Media.Control
                 session.Disconnect();
             }
 
+            CurrentMediaSession = null;
             MediaSessions.Clear();
 
             RaiseMediaSessionsChanged();

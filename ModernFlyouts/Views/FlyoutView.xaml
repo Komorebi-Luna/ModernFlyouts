@@ -32,9 +32,21 @@
         <Border Background="#00FFFFFF" input:InputHelper.IsTapEnabled="True"
                 input:InputHelper.TappedCommand="{x:Static utils:CommonCommands.CloseFlyoutCommand}"
                 input:InputHelper.TappedCommandParameter="{x:Reference Name=TopBarHost}" />
+        <controls:ClassicAudioPanel x:Name="ClassicAudio" DataContext="{x:Null}"
+            Margin="{x:Static localui:UIManager.FlyoutShadowMargin}"
+            Visibility="{Binding UseClassicLayout, Converter={StaticResource BooleanToVisibilityConverter}, FallbackValue=Collapsed}" />
         <controls:DirectableStackPanel
             Spacing="8" Margin="{x:Static localui:UIManager.FlyoutShadowMargin}"
             Direction="{Binding Source={x:Static local:FlyoutHandler.Instance}, Path=UIManager.OnScreenFlyoutContentStackingDirection}">
+            <controls:DirectableStackPanel.Style>
+                <Style TargetType="controls:DirectableStackPanel">
+                    <Style.Triggers>
+                        <DataTrigger Binding="{Binding Visibility, ElementName=ClassicAudio}" Value="Visible">
+                            <Setter Property="Visibility" Value="Collapsed" />
+                        </DataTrigger>
+                    </Style.Triggers>
+                </Style>
+            </controls:DirectableStackPanel.Style>
             <ui:ThemeShadowChrome Depth="{x:Static localui:UIManager.FlyoutShadowDepth}"
                 CornerRadius="{DynamicResource FlyoutCornerRadius}"
                 Width="{DynamicResource FlyoutWidth}"

@@ -1,0 +1,117 @@
+<UserControl x:Class="ModernFlyouts.Controls.ClassicAudioPanel"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:ui="http://schemas.modernwpf.com/2019"
+             xmlns:utils="clr-namespace:ModernFlyouts.Utilities"
+             xmlns:resx="clr-namespace:ModernFlyouts.Properties"
+             ui:ThemeManager.RequestedTheme="Dark" Foreground="White">
+    <UserControl.Resources>
+        <Style x:Key="Transport" TargetType="Button">
+            <Setter Property="Width" Value="48" />
+            <Setter Property="Height" Value="48" />
+            <Setter Property="Background" Value="Transparent" />
+            <Setter Property="Foreground" Value="White" />
+            <Setter Property="BorderThickness" Value="0" />
+            <Setter Property="Padding" Value="0" />
+            <Setter Property="AutomationProperties.Name" Value="{Binding ToolTip, RelativeSource={RelativeSource Self}}" />
+        </Style>
+    </UserControl.Resources>
+    <StackPanel Orientation="Horizontal" Height="140" FlowDirection="LeftToRight">
+        <Grid Background="#EB101010" Width="64" PreviewMouseWheel="VolumeWheel"
+              Visibility="{Binding PrimaryContentVisible, Converter={StaticResource BooleanToVisibilityConverter}}">
+            <Slider Orientation="Vertical" Maximum="100" Value="{Binding Volume, Mode=TwoWay}"
+                    Margin="0,12,0,36" HorizontalAlignment="Center" IsMoveToPointEnabled="True"
+                    Width="40" AutomationProperties.Name="{x:Static resx:Strings.Settings_Modules_Audio_Volume}">
+                <Slider.Template>
+                    <ControlTemplate TargetType="Slider">
+                        <Grid Background="Transparent">
+                            <Border Width="10" Background="#66FFFFFF" />
+                            <Track x:Name="PART_Track" Width="10" Orientation="Vertical">
+                                <Track.DecreaseRepeatButton>
+                                    <RepeatButton Style="{x:Null}" Command="Slider.DecreaseLarge" Focusable="False">
+                                        <RepeatButton.Template>
+                                            <ControlTemplate TargetType="RepeatButton">
+                                                <Border Background="{DynamicResource SystemControlBackgroundAccentBrush}" />
+                                            </ControlTemplate>
+                                        </RepeatButton.Template>
+                                    </RepeatButton>
+                                </Track.DecreaseRepeatButton>
+                                <Track.Thumb>
+                                    <Thumb Height="4">
+                                        <Thumb.Template>
+                                            <ControlTemplate TargetType="Thumb">
+                                                <Border Background="White" />
+                                            </ControlTemplate>
+                                        </Thumb.Template>
+                                    </Thumb>
+                                </Track.Thumb>
+                                <Track.IncreaseRepeatButton>
+                                    <RepeatButton Command="Slider.IncreaseLarge" Focusable="False" Opacity="0" />
+                                </Track.IncreaseRepeatButton>
+                            </Track>
+                        </Grid>
+                    </ControlTemplate>
+                </Slider.Template>
+            </Slider>
+            <Button Style="{StaticResource Transport}" Height="32" VerticalAlignment="Bottom" Margin="0,0,0,6"
+                    Command="{Binding ToggleMuteCommand}" ToolTip="{x:Static resx:Strings.AudioFlyoutHelper_ToggleMute}">
+                <Grid>
+                    <TextBlock Text="{Binding Volume, StringFormat={}{0:0}}" FontWeight="SemiBold"
+                               Visibility="{Binding IsMuted, Converter={StaticResource InvertBooleanToVisibilityConverter}}" />
+                    <ui:FontIcon Glyph="{x:Static utils:CommonGlyphs.Mute}" FontSize="16"
+                                 Visibility="{Binding IsMuted, Converter={StaticResource BooleanToVisibilityConverter}}" />
+                </Grid>
+            </Button>
+        </Grid>
+        <Border Background="#EB101010"
+                Visibility="{Binding SecondaryContentVisible, Converter={StaticResource BooleanToVisibilityConverter}}">
+            <Border.Style>
+                <Style TargetType="Border">
+                    <Style.Triggers>
+                        <DataTrigger Binding="{Binding PrimaryContentVisible}" Value="True">
+                            <Setter Property="Margin" Value="4,0,0,0" />
+                        </DataTrigger>
+                    </Style.Triggers>
+                </Style>
+            </Border.Style>
+            <Grid DataContext="{Binding ActiveSession}">
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="240" />
+                    <ColumnDefinition Width="Auto" />
+                </Grid.ColumnDefinitions>
+                <StackPanel Margin="18,0" VerticalAlignment="Center">
+                    <TextBlock Text="{Binding Title}" FontSize="18" FontWeight="SemiBold" TextTrimming="CharacterEllipsis" />
+                    <TextBlock Text="{Binding Artist}" Opacity="0.78" FontSize="14" TextTrimming="CharacterEllipsis" />
+                    <StackPanel Orientation="Horizontal" Margin="0,10,0,0" HorizontalAlignment="Center">
+                        <Button AutomationProperties.AutomationId="ClassicPrevious" Style="{StaticResource Transport}"
+                                ToolTip="{x:Static resx:Strings.SessionControl_Previous}"
+                                Command="{Binding PreviousTrackCommand}">
+                            <ui:FontIcon Glyph="{x:Static utils:CommonGlyphs.Previous}" FontSize="20" />
+                        </Button>
+                        <Button AutomationProperties.AutomationId="ClassicPlayPause" Style="{StaticResource Transport}"
+                                Margin="16,0" Command="{Binding PlayOrPauseCommand}"
+                                ToolTip="{Binding IsPlaying, Converter={StaticResource PlayPauseButtonTooltipConverter}}">
+                            <ui:FontIcon Glyph="{Binding IsPlaying, Converter={StaticResource PlayPauseButtonGlyphConverter}}" FontSize="24" />
+                        </Button>
+                        <Button AutomationProperties.AutomationId="ClassicNext" Style="{StaticResource Transport}"
+                                ToolTip="{x:Static resx:Strings.SessionControl_Next}"
+                                Command="{Binding NextTrackCommand}">
+                            <ui:FontIcon Glyph="{x:Static utils:CommonGlyphs.Next}" FontSize="20" />
+                        </Button>
+                    </StackPanel>
+                </StackPanel>
+                <Image Grid.Column="1" Source="{Binding Thumbnail}" Width="140" Stretch="UniformToFill">
+                    <Image.Style>
+                        <Style TargetType="Image">
+                            <Style.Triggers>
+                                <Trigger Property="Source" Value="{x:Null}">
+                                    <Setter Property="Visibility" Value="Collapsed" />
+                                </Trigger>
+                            </Style.Triggers>
+                        </Style>
+                    </Image.Style>
+                </Image>
+            </Grid>
+        </Border>
+    </StackPanel>
+</UserControl>

@@ -1,4 +1,7 @@
 ﻿using System;
+using System.Collections.Generic;
+using System.Linq;
+using System.Runtime.InteropServices;
 using System.Windows;
 using Windows.Media.Control;
 
@@ -6,63 +9,117 @@ namespace ModernFlyouts.Core.Media.Control
 {
     public class GSMTCMediaSessionManager : MediaSessionManager
     {
-        private GlobalSystemMediaTransportControlsSessionManager GSMTCSessionManager;
+        private GlobalSystemMediaTransportControlsSessionManager manager;
+        private int generation;
 
         public override async void OnEnabled()
         {
+            int request = ++generation;
             try
             {
-                GSMTCSessionManager = await GlobalSystemMediaTransportControlsSessionManager.RequestAsync();
-                GSMTCSessionManager.SessionsChanged += GSMTCSessionsChanged;
+                var result = await GlobalSystemMediaTransportControlsSessionManager.RequestAsync();
+                if (request != generation)
+                    return;
 
-                LoadSessions();
+                manager = result;
+                manager.SessionsChanged += SessionsChanged;
+                manager.CurrentSessionChanged += CurrentChanged;
+                RefreshSessions();
             }
-            catch { }
+            catch (Exception ex) when (ex is COMException or UnauthorizedAccessException)
+            {
+                // Volume controls remain available if Windows denies media access.
+            }
         }
 
-        private void GSMTCSessionsChanged(GlobalSystemMediaTransportControlsSessionManager sender, SessionsChangedEventArgs args)
+        private void SessionsChanged(GlobalSystemMediaTransportControlsSessionManager sender, SessionsChangedEventArgs args)
         {
-            Application.Current.Dispatcher.Invoke(LoadSessions);
+            Application.Current?.Dispatcher.InvokeAsync(RefreshSessions);
+        }
+
+        private void CurrentChanged(GlobalSystemMediaTransportControlsSessionManager sender, CurrentSessionChangedEventArgs args)
+        {
+            Application.Current?.Dispatcher.InvokeAsync(UpdateCurrent);
+        }
+
+        private void UpdateCurrent()
+        {
+            if (manager == null)
+                return;
+
+            try
+            {
+                var current = manager.GetCurrentSession();
+                var matches = MediaSessions.Cast<GSMTCMediaSession>()
+                    .Where(s => s.Session.SourceAppUserModelId == current?.SourceAppUserModelId)
+                    .ToArray();
+
+                // Windows can return different WinRT objects for the same session.
+                // An app ID is ambiguous when two browser windows share a player.
+                var selected = current == null
+                    ? MediaSessions.FirstOrDefault(s => s.IsPlaying) ?? MediaSessions.FirstOrDefault()
+                    : matches.Length == 1 ? matches[0] : new GSMTCMediaSession(current);
+
+                if (CurrentMediaSession != null && !MediaSessions.Contains(CurrentMediaSession))
+                    CurrentMediaSession.Disconnect();
+
+                foreach (var session in MediaSessions)
+                    session.IsCurrent = session == selected;
+                CurrentMediaSession = selected;
+            }
+            catch (COMException)
+            {
+                // A disappearing session will be removed by SessionsChanged.
+            }
         }
 
         private void ClearSessions()
         {
+            if (CurrentMediaSession != null && !MediaSessions.Contains(CurrentMediaSession))
+                CurrentMediaSession.Disconnect();
+            CurrentMediaSession = null;
             foreach (var session in MediaSessions)
-            {
                 session.Disconnect();
-            }
-
             MediaSessions.Clear();
         }
 
-        private void LoadSessions()
+        private void RefreshSessions()
         {
-            ClearSessions();
+            if (manager == null)
+                return;
 
-            if (GSMTCSessionManager != null)
+            var snapshot = new List<GSMTCMediaSession>();
+            try
             {
-                var sessions = GSMTCSessionManager.GetSessions();
-
-                foreach (var session in sessions)
-                {
-                    MediaSessions.Add(new GSMTCMediaSession(session));
-                }
+                foreach (var session in manager.GetSessions())
+                    snapshot.Add(new GSMTCMediaSession(session));
             }
+            catch (COMException)
+            {
+                foreach (var session in snapshot)
+                    session.Disconnect();
+                return;
+            }
+
+            ClearSessions();
+            foreach (var session in snapshot)
+                MediaSessions.Add(session);
+            UpdateCurrent();
+            RaiseMediaSessionsChanged();
         }
 
         public override void OnDisabled()
         {
-            try
+            ++generation;
+            if (manager != null)
             {
-                if (GSMTCSessionManager != null)
-                {
-                    GSMTCSessionManager.SessionsChanged -= GSMTCSessionsChanged;
-                    GSMTCSessionManager = null;
-                }
-
-                ClearSessions();
+                manager.SessionsChanged -= SessionsChanged;
+                manager.CurrentSessionChanged -= CurrentChanged;
+                manager = null;
             }
-            catch { }
+
+            ClearSessions();
+            RaiseMediaSessionsChanged();
         }
     }
 }

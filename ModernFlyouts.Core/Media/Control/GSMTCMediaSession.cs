@@ -16,7 +16,9 @@ namespace ModernFlyouts.Core.Media.Control
     public class GSMTCMediaSession : MediaSession
     {
         private GlobalSystemMediaTransportControlsSession GSMTCSession;
+        internal GlobalSystemMediaTransportControlsSession Session => GSMTCSession;
         private SourceAppInfo sourceAppInfo;
+        private int metadataRequest;
         private int currentTrackNumber;
 
         public GSMTCMediaSession(GlobalSystemMediaTransportControlsSession globalSystemMediaTransportControlsSession)
@@ -52,8 +54,13 @@ namespace ModernFlyouts.Core.Media.Control
             }
             GSMTCSession = null;
 
-            sourceAppInfo.Dispose();
-            sourceAppInfo = null;
+            ++metadataRequest;
+            if (sourceAppInfo != null)
+            {
+                sourceAppInfo.InfoFetched -= SourceAppInfo_InfoFetched;
+                sourceAppInfo.Dispose();
+                sourceAppInfo = null;
+            }
         }
 
         #region Hooking-up Events
@@ -86,6 +93,8 @@ namespace ModernFlyouts.Core.Media.Control
 
         private void SourceAppInfo_InfoFetched(object sender, EventArgs e)
         {
+            if (sourceAppInfo == null)
+                return;
             sourceAppInfo.InfoFetched -= SourceAppInfo_InfoFetched;
             MediaSourceName = sourceAppInfo.DisplayName;
 
@@ -106,6 +115,16 @@ namespace ModernFlyouts.Core.Media.Control
                     var playback = session.GetPlaybackInfo();
                     if (playback != null)
                     {
+                        var playbackControls = playback.Controls;
+                        IsPlayEnabled = playbackControls.IsPlayEnabled;
+                        IsPauseEnabled = playbackControls.IsPauseEnabled;
+                        IsPlayOrPauseEnabled = IsPlayEnabled || IsPauseEnabled || playbackControls.IsPlayPauseToggleEnabled;
+                        IsPreviousEnabled = playbackControls.IsPreviousEnabled;
+                        IsNextEnabled = playbackControls.IsNextEnabled;
+                        IsShuffleEnabled = playbackControls.IsShuffleEnabled;
+                        IsRepeatEnabled = playbackControls.IsRepeatEnabled;
+                        IsStopEnabled = playbackControls.IsStopEnabled;
+                        IsPlaybackPositionEnabled = playbackControls.IsPlaybackPositionEnabled;
                         IsPlaying = playback.PlaybackStatus == GlobalSystemMediaTransportControlsSessionPlaybackStatus.Playing;
                         IsShuffleActive = playback.IsShuffleActive;
                         AutoRepeatMode = playback.AutoRepeatMode switch
@@ -113,7 +132,7 @@ namespace ModernFlyouts.Core.Media.Control
                             Windows.Media.MediaPlaybackAutoRepeatMode.None => MediaPlaybackAutoRepeatMode.None,
                             Windows.Media.MediaPlaybackAutoRepeatMode.Track => MediaPlaybackAutoRepeatMode.Track,
                             Windows.Media.MediaPlaybackAutoRepeatMode.List => MediaPlaybackAutoRepeatMode.List,
-                            _ => throw new NotImplementedException()
+                            _ => MediaPlaybackAutoRepeatMode.None
                         };
                     }
                 }
@@ -149,11 +168,19 @@ namespace ModernFlyouts.Core.Media.Control
 
         private async void UpdateSessionInfo(GlobalSystemMediaTransportControlsSession session)
         {
+            if (GSMTCSession == null)
+                return;
+
+            int request = ++metadataRequest;
+            UpdatePlaybackInfo(session);
             RaiseMediaPropertiesChanging();
 
             try
             {
                 var mediaInfo = await session.TryGetMediaPropertiesAsync();
+
+                if (request != metadataRequest)
+                    return;
 
                 if (mediaInfo != null)
                 {
@@ -178,36 +205,27 @@ namespace ModernFlyouts.Core.Media.Control
 
                 if (playback != null)
                 {
-                    var playbackControls = playback.Controls;
-                    IsPlayEnabled = playbackControls.IsPlayEnabled;
-                    IsPauseEnabled = playbackControls.IsPauseEnabled;
-                    IsPlayOrPauseEnabled = IsPlayEnabled || IsPauseEnabled;
-                    IsPreviousEnabled = playbackControls.IsPreviousEnabled;
-                    IsNextEnabled = playbackControls.IsNextEnabled;
-                    IsShuffleEnabled = playbackControls.IsShuffleEnabled;
-                    IsRepeatEnabled = playbackControls.IsRepeatEnabled;
-                    IsStopEnabled = playbackControls.IsStopEnabled;
-                    IsPlaybackPositionEnabled = playbackControls.IsPlaybackPositionEnabled;
-
                     PlaybackType = playback.PlaybackType switch
                     {
                         Windows.Media.MediaPlaybackType.Unknown => MediaPlaybackType.Unknown,
                         Windows.Media.MediaPlaybackType.Music => MediaPlaybackType.Music,
                         Windows.Media.MediaPlaybackType.Video => MediaPlaybackType.Video,
                         Windows.Media.MediaPlaybackType.Image => MediaPlaybackType.Image,
-                        _ => throw new NotImplementedException()
+                        _ => MediaPlaybackType.Unknown
                     };
                 }
 
                 UpdateTimelineInfo(session);
 
-                UpdatePlaybackInfo(session);
-
-                Thumbnail = await GetThumbnailImageSourceAsync(mediaInfo?.Thumbnail);
+                Thumbnail = null;
+                var thumbnail = await GetThumbnailImageSourceAsync(mediaInfo?.Thumbnail);
+                if (request == metadataRequest)
+                    Thumbnail = thumbnail;
             }
             catch { }
 
-            RaiseMediaPropertiesChanged();
+            if (request == metadataRequest)
+                RaiseMediaPropertiesChanged();
         }
 
         #region Thumbnail fetching
@@ -244,7 +262,7 @@ namespace ModernFlyouts.Core.Media.Control
 
         private BitmapSource GetModifiedThumbnail(BitmapSource bitmapSource)
         {
-            if (IsSourceAppSpotify())
+            if (bitmapSource.PixelWidth == 300 && bitmapSource.PixelHeight == 300 && IsSourceAppSpotify())
             {
                 return GetModifiedThumbnailForSpotify(bitmapSource);
             }
@@ -319,7 +337,10 @@ namespace ModernFlyouts.Core.Media.Control
         {
             try
             {
-                await GSMTCSession?.TryPauseAsync();
+                if (IsPauseEnabled)
+                    await GSMTCSession.TryPauseAsync();
+                else
+                    await GSMTCSession.TryTogglePlayPauseAsync();
             }
             catch { }
         }
@@ -328,7 +349,10 @@ namespace ModernFlyouts.Core.Media.Control
         {
             try
             {
-                await GSMTCSession?.TryPlayAsync();
+                if (IsPlayEnabled)
+                    await GSMTCSession.TryPlayAsync();
+                else
+                    await GSMTCSession.TryTogglePlayPauseAsync();
             }
             catch { }
         }
