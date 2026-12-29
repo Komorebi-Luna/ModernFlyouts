@@ -83,13 +83,28 @@ jobs:
           "CER=$cer" | Out-File -FilePath $env:GITHUB_ENV -Append
           Get-Content "$msix.sha256"
 
-      - name: Verify package signature
+      - name: Verify package signature and manifest
         shell: pwsh
         run: |
           $ErrorActionPreference = 'Stop'
+          Import-Certificate -FilePath $env:CER -CertStoreLocation 'Cert:\CurrentUser\TrustedPeople' | Out-Null
           $sig = Get-AuthenticodeSignature -LiteralPath $env:MSIX
-          $sig | Format-List Status, StatusMessage, SignatureType
-          if ($sig.Status -ne 'Valid') { throw "MSIX signature is not valid: $($sig.StatusMessage)" }
+          $sig | Format-List Status, StatusMessage, SignatureType, @{ n = 'Subject'; e = { $_.SignerCertificate.Subject } }
+          if ($sig.Status -ne 'Valid') { throw "MSIX signature is not valid after trusting the certificate: $($sig.StatusMessage)" }
+          if ($sig.SignerCertificate.Subject -ne $env:CERT_SUBJECT) { throw "Unexpected signer: $($sig.SignerCertificate.Subject)" }
+
+          Add-Type -AssemblyName System.IO.Compression.FileSystem
+          $zip = [System.IO.Compression.ZipFile]::OpenRead((Resolve-Path $env:MSIX))
+          try {
+            $entry = $zip.Entries | Where-Object { $_.FullName -eq 'AppxManifest.xml' } | Select-Object -First 1
+            if (-not $entry) { throw 'AppxManifest.xml is missing from the package.' }
+            $reader = New-Object System.IO.StreamReader($entry.Open())
+            try { [xml]$manifest = $reader.ReadToEnd() } finally { $reader.Dispose() }
+          }
+          finally { $zip.Dispose() }
+          $id = $manifest.Package.Identity
+          "Package: Name=$($id.Name) Publisher=$($id.Publisher) Version=$($id.Version) Arch=$($id.ProcessorArchitecture)"
+          if ($id.Publisher -ne $env:CERT_SUBJECT) { throw "Manifest publisher $($id.Publisher) does not match certificate subject $env:CERT_SUBJECT" }
 
       - name: Upload workflow artifacts
         uses: actions/upload-artifact@v4
