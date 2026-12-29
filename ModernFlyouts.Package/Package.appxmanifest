@@ -9,8 +9,8 @@
   IgnorableNamespaces="uap rescap">
 
   <Identity
-    Name="32669SamG.ModernFlyouts"
-    Publisher="CN=samue"
+    Name="KomorebiLuna.ModernFlyouts"
+    Publisher="CN=Komorebi-Luna"
     Version="0.10.6.0" />
 
   <Properties>

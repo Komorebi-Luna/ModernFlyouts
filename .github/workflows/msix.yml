@@ -1,0 +1,114 @@
+name: Self-signed MSIX
+
+on:
+  push:
+    tags:
+      - 'v*'
+  workflow_dispatch:
+    inputs:
+      publish:
+        description: 'Upload the built MSIX to the GitHub Release of the dispatched tag'
+        type: boolean
+        default: false
+
+permissions:
+  contents: write
+
+jobs:
+  msix:
+    runs-on: windows-2022
+    env:
+      CERT_SUBJECT: CN=Komorebi-Luna
+      CERT_PASSWORD: ModernFlyouts
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: 9.0.x
+
+      - uses: microsoft/setup-msbuild@v2
+
+      - name: Create self-signed code signing certificate
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $cert = New-SelfSignedCertificate -Type Custom -Subject $env:CERT_SUBJECT `
+            -KeyUsage DigitalSignature -FriendlyName 'ModernFlyouts Classic (community fork, self-signed)' `
+            -CertStoreLocation 'Cert:\CurrentUser\My' `
+            -TextExtension @('2.5.29.37={text}1.3.6.1.5.5.7.3.3', '2.5.29.19={text}') `
+            -NotAfter (Get-Date).AddYears(2)
+          $pwd = ConvertTo-SecureString -String $env:CERT_PASSWORD -Force -AsPlainText
+          $pfx = Join-Path $env:RUNNER_TEMP 'ModernFlyouts-selfsigned.pfx'
+          Export-PfxCertificate -Cert $cert -FilePath $pfx -Password $pwd | Out-Null
+          New-Item -ItemType Directory -Force -Path artifacts | Out-Null
+          Export-Certificate -Cert $cert -FilePath 'artifacts/ModernFlyouts-selfsigned.cer' | Out-Null
+          "PFX=$pfx" | Out-File -FilePath $env:GITHUB_ENV -Append
+          "CERT_THUMBPRINT=$($cert.Thumbprint)" | Out-File -FilePath $env:GITHUB_ENV -Append
+
+      - name: Build signed MSIX (x64)
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $out = Join-Path $PWD 'artifacts/msix'
+          New-Item -ItemType Directory -Force -Path $out | Out-Null
+          msbuild ModernFlyouts.Package/ModernFlyouts.Package.wapproj /restore /m `
+            /p:Configuration=Release /p:Platform=x64 /p:AppxBundle=Never `
+            /p:AppxPackageDir="$out\" /p:UapAppxPackageBuildMode=SideloadOnly `
+            /p:AppxPackageSigningEnabled=true `
+            /p:PackageCertificateKeyFile="$env:PFX" `
+            /p:PackageCertificatePassword="$env:CERT_PASSWORD" `
+            /p:PackageCertificateThumbprint="$env:CERT_THUMBPRINT" `
+            /p:AppxPackageSigningTimestampDigestAlgorithm=SHA256 `
+            /p:AppxSymbolPackageEnabled=false /p:GenerateTestArtifacts=false
+          if ($LASTEXITCODE -ne 0) { throw "MSBuild failed with exit code $LASTEXITCODE" }
+          Get-ChildItem -Recurse -File artifacts/msix | Select-Object FullName, Length | Format-Table -AutoSize
+
+      - name: Collect and checksum MSIX artifacts
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $version = ([xml](Get-Content -Raw Directory.Build.props)).Project.PropertyGroup.Version
+          $built = Get-ChildItem -Path artifacts/msix -Recurse -Filter '*.msix' | Select-Object -First 1
+          if (-not $built) { throw 'No .msix package was produced.' }
+          $msix = "artifacts/ModernFlyouts-$version-x64.msix"
+          $cer = "artifacts/ModernFlyouts-$version-selfsigned.cer"
+          Move-Item -LiteralPath $built.FullName -Destination $msix -Force
+          Move-Item -LiteralPath 'artifacts/ModernFlyouts-selfsigned.cer' -Destination $cer -Force
+          $hash = (Get-FileHash -LiteralPath $msix -Algorithm SHA256).Hash.ToLowerInvariant()
+          "$hash  ModernFlyouts-$version-x64.msix" | Set-Content -Encoding ascii -LiteralPath "$msix.sha256"
+          "MSIX=$msix" | Out-File -FilePath $env:GITHUB_ENV -Append
+          "CER=$cer" | Out-File -FilePath $env:GITHUB_ENV -Append
+          Get-Content "$msix.sha256"
+
+      - name: Verify package signature
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $sig = Get-AuthenticodeSignature -LiteralPath $env:MSIX
+          $sig | Format-List Status, StatusMessage, SignatureType
+          if ($sig.Status -ne 'Valid') { throw "MSIX signature is not valid: $($sig.StatusMessage)" }
+
+      - name: Upload workflow artifacts
+        uses: actions/upload-artifact@v4
+        with:
+          name: msix-x64
+          path: |
+            artifacts/ModernFlyouts-*.msix
+            artifacts/ModernFlyouts-*.msix.sha256
+            artifacts/ModernFlyouts-*-selfsigned.cer
+          if-no-files-found: error
+
+      - name: Upload to GitHub Release
+        if: github.ref_type == 'tag' || inputs.publish == true
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $tag = $env:GITHUB_REF_NAME
+          gh release view $tag *> $null
+          if ($LASTEXITCODE -ne 0) { throw "Release $tag does not exist yet. Publish the ZIP release first." }
+          gh release upload $tag $env:MSIX "$env:MSIX.sha256" $env:CER --clobber
+          if ($LASTEXITCODE -ne 0) { throw "Uploading MSIX assets to $tag failed." }
