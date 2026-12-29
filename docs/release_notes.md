@@ -5,6 +5,7 @@
 - 包含 beta.8 的蓝色启动页重复闪退修复。修复部分系统在启动参数前附加 `/InvokerPRAID: App` 时，管理页选项看似改变、实际浮层未切换的问题。
 - 首次启动及向已有实例转发时，识别首个有效命令。五个样式、详细设置和退出浮层共用这一路径。
 - x64 MSIX 版本为 0.10.9.0。沿用原包标识，可从 beta.7 或 beta.8 覆盖升级。安装前请核对并导入本次构建附带的新证书。
+- 在 Windows 11 23H2 x64 上用签名 MSIX 从 beta.7 经 beta.8 覆盖升级至 beta.9。已验证开始菜单冷启动、重复激活、五项切换与保存、打开详细设置、退出并重新启动。模拟音量通知确认了两种预设的浮层位置。本轮未在 Windows 10 1803、22H2 或 Windows 11 24H2 实机验证。
 - Includes the beta.8 startup fix. Handle Windows activation metadata before style, settings and exit commands on both cold and subsequent launches.
 
 ## v0.10.0-beta.8 · 2026-12-29 · UWP 启动修复 / Startup hotfix
