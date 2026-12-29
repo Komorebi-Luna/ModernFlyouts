@@ -21,3 +21,6 @@ Get-Content .\ModernFlyouts-0.10.0-beta.6-win-x64.zip.sha256
 ## Portable build
 
 Exit other ModernFlyouts instances, extract the full archive and run `ModernFlyouts.exe`. Start playback in a Windows media session and press a volume or media key. Run the EXE again to open settings. The classic layout switch is under the audio module’s General tab. Select Windows Default or exit from the tray to restore the system flyout. This unsigned, self-contained x64 build stores preferences under `%LOCALAPPDATA%\Komorebi-Luna\ModernFlyouts`.
+
+许可、第三方声明与免责声明见压缩包内的 `LICENSE`、`NOTICE.md` 和 `DISCLAIMER.md`。
+License, third-party notices and disclaimer are included in the archive as `LICENSE`, `NOTICE.md` and `DISCLAIMER.md`.

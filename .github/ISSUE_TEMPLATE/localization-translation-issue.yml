@@ -2,8 +2,6 @@ name: "🌐 Localization/Translation issue"
 description: Report incorrect translations, or request support for a language
 labels: 
 - Translation
-assignees: 
-- Samuel12321
 body:
 - type: markdown
   attributes:

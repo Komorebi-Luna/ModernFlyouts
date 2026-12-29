@@ -55,10 +55,13 @@ further defined and clarified by project maintainers.
 ## Enforcement
 
 Instances of abusive, harassing, or otherwise unacceptable behavior may be
-reported by contacting the project team at shankarbus04082001@hotmail.com. All
-complaints will be reviewed and investigated and will result in a response that
-is deemed necessary and appropriate to the circumstances. The project team is
-obligated to maintain confidentiality with regard to the reporter of an incident.
+reported by contacting the maintainer of this fork through GitHub
+(https://github.com/Komorebi-Luna) or, when the matter has to stay private,
+through the private channel listed in SECURITY.md. All complaints will be
+reviewed and investigated and will result in a response that is deemed
+necessary and appropriate to the circumstances. The maintainer is obligated to
+maintain confidentiality with regard to the reporter of an incident. (The
+e-mail address of the original upstream project is not used for this fork.)
 Further details of specific enforcement policies may be posted separately.
 
 Project maintainers who do not follow or enforce the Code of Conduct in good

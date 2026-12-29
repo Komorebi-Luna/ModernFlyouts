@@ -15,7 +15,7 @@ dotnet publish (Join-Path $root 'ModernFlyouts/ModernFlyouts.csproj') -c Release
     -p:Platform=x64 -p:RuntimeIdentifiers=win-x64 -p:DebugType=None --self-contained true -o $output
 if ($LASTEXITCODE -ne 0) { throw 'Desktop publish failed.' }
 
-foreach ($file in 'LICENSE', 'NOTICE.md', 'Privacy.md', 'docs/release_notes.md', 'docs/Portable.md') {
+foreach ($file in 'LICENSE', 'NOTICE.md', 'DISCLAIMER.md', 'Privacy.md', 'docs/release_notes.md', 'docs/Portable.md') {
     Copy-Item -LiteralPath (Join-Path $root $file) -Destination $output
 }
 [System.IO.Compression.ZipFile]::CreateFromDirectory($output, (Join-Path $stage "$name.zip"),

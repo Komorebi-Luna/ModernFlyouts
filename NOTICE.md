@@ -1,6 +1,35 @@
 # NOTICES AND INFORMATION
 
+This repository is a modified version of ModernFlyouts
+(https://github.com/ModernFlyouts-Community/ModernFlyouts), Copyright (c) 2020 Shankar,
+released under the MIT License (see LICENSE). Modifications in this fork
+(Copyright (c) 2026 Komorebi-Luna) are released under the same MIT License.
+This fork is an unofficial community fork and is not affiliated with or endorsed by
+the upstream project or by Microsoft Corporation (see DISCLAIMER.md).
+
+本仓库基于 ModernFlyouts（MIT 许可，版权归 Shankar 所有）修改而来，修改部分同样以 MIT 许可发布。
+原版权声明与以下第三方声明均予保留。
+
 This software incorporates material from third parties.
+
+## Third-party NuGet packages bundled in the portable build
+
+The portable build in Releases contains the assemblies of the packages below. Each is
+distributed under the MIT License; the MIT permission text reproduced further down
+applies to each of them with the respective copyright holder noted in the package.
+
+| Package | Version | Author | License | Source |
+| --- | --- | --- | --- | --- |
+| NAudio (NAudio, NAudio.Core, NAudio.Wasapi, NAudio.WinMM, NAudio.Asio, NAudio.Midi, NAudio.WinForms) | 2.2.1 | Mark Heath & Contributors (Copyright 2020 Mark Heath) | MIT | https://github.com/naudio/NAudio |
+| NPSMLib | 0.9.14 | ADeltaX | MIT | https://github.com/ADeltaX/NPSMLib |
+| CommunityToolkit.Mvvm | 8.3.2 | Microsoft | MIT | https://github.com/CommunityToolkit/dotnet |
+| ModernWpfUI | 0.9.6 | Yimeng Wu | MIT | https://github.com/Kinnara/ModernWpf |
+| ModernWpf.Toolkit, ModernWpf.Toolkit.UI, ModernWpf.Toolkit.UI.Controls | 0.1.0 | ModernWpf.Toolkit | MIT | https://github.com/ModernWpf-Community/ModernWpfCommunityToolkit |
+| Hardcodet.NotifyIcon.Wpf.NetCore | 1.0.18 | havendv (Lakritzator and Philipp Sumi) | MIT | https://github.com/HavenDV/H.NotifyIcon.WPF |
+| H.NotifyIcon | 1.0.18 | havendv (Lakritzator and Philipp Sumi) | MIT | https://github.com/HavenDV/H.NotifyIcon |
+| Microsoft.Xaml.Behaviors.Wpf | 1.1.135 | Microsoft | MIT | https://github.com/Microsoft/XamlBehaviorsWpf |
+| System.Drawing.Common (9.0.0-rc.2.24474.1), System.Management (9.0.0-rc.2.24473.5), System.CodeDom, Microsoft.Win32.SystemEvents, Microsoft.Win32.Registry, System.Security.AccessControl, System.Security.Principal.Windows | see versions | Microsoft / .NET Foundation | MIT | https://github.com/dotnet/runtime |
+| .NET 9 runtime and Windows Desktop runtime (runtimepack Microsoft.NETCore.App 9.0.23, Microsoft.WindowsDesktop.App 9.0.23) and Microsoft.Windows.SDK.NET | see versions | Microsoft / .NET Foundation | MIT | https://github.com/dotnet/runtime |
 
 ## ModernFlyouts: Audio-flyout module
 

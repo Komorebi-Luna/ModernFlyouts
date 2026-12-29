@@ -44,11 +44,18 @@ Get-Content .\ModernFlyouts-0.10.0-beta.6-win-x64.zip.sha256
 
 ### 文档
 
-[使用说明](docs/Portable.md) · [更新日志](docs/release_notes.md) · [回归测试步骤](docs/ClassicAudioTesting.md) · [隐私说明](Privacy.md) · [第三方声明](NOTICE.md) · [许可证 (MIT)](LICENSE) · [安全策略](SECURITY.md) · [上游项目](https://github.com/ModernFlyouts-Community/ModernFlyouts)
+[使用说明](docs/Portable.md) · [更新日志](docs/release_notes.md) · [回归测试步骤](docs/ClassicAudioTesting.md) · [隐私说明](Privacy.md) · [第三方声明](NOTICE.md) · [许可证 (MIT)](LICENSE) · [免责声明](DISCLAIMER.md) · [安全策略](SECURITY.md) · [上游项目](https://github.com/ModernFlyouts-Community/ModernFlyouts)
+
+### 许可、署名与免责声明
+
+- 本项目是基于 [ModernFlyouts](https://github.com/ModernFlyouts-Community/ModernFlyouts)（MIT 许可，版权归 Shankar 所有）修改的**非官方社区分支**，与上游维护者、ModernFlyouts-Community 及 Microsoft 均无隶属、合作或背书关系；“ModernFlyouts”名称与图标沿用自上游，Windows 是 Microsoft 的商标。
+- 代码按 [MIT 许可证](LICENSE) 以“现状”提供，不附带任何明示或默示担保，使用风险自负。完整说明见 [DISCLAIMER.md](DISCLAIMER.md)，原版权声明与随包分发的第三方组件许可见 [LICENSE](LICENSE)、[NOTICE.md](NOTICE.md)。
+- 本分支的修改部分同样以 MIT 许可证发布。你可以自由使用、修改和再分发，但须保留原版权与许可声明。
+- 免安装包未签名，仅通过本仓库 Releases 分发，请先核对 SHA-256。
 
 ### English quick start
 
-This fork restores the classic top-left Windows 10-style volume and media panel on Windows 11 build 22621 and later. Download `ModernFlyouts-0.10.0-beta.6-win-x64.zip` from [Releases](https://github.com/Komorebi-Luna/ModernFlyouts/releases), exit any other ModernFlyouts instance, extract the archive and run `ModernFlyouts.exe` (self-contained x64, no admin rights, unsigned). The classic layout is on by default; switch it in the audio module's General tab, or select Windows Default / exit from the tray to bring back the system flyout. The app does not touch Windows system files. The Microsoft Store links and badges in the original README below refer to upstream, not to this fork.
+This fork restores the classic top-left Windows 10-style volume and media panel on Windows 11 build 22621 and later. Download `ModernFlyouts-0.10.0-beta.6-win-x64.zip` from [Releases](https://github.com/Komorebi-Luna/ModernFlyouts/releases), exit any other ModernFlyouts instance, extract the archive and run `ModernFlyouts.exe` (self-contained x64, no admin rights, unsigned). The classic layout is on by default; switch it in the audio module's General tab, or select Windows Default / exit from the tray to bring back the system flyout. The app does not touch Windows system files. The Microsoft Store links and badges in the original README below refer to upstream, not to this fork. This is an unofficial fork, not affiliated with or endorsed by the upstream project or Microsoft; it is provided under the MIT License as is, without warranty — see [DISCLAIMER.md](DISCLAIMER.md).
 
 ### 从源码构建 / Build from source
 
