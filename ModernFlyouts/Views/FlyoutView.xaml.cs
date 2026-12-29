@@ -29,6 +29,7 @@ namespace ModernFlyouts.Views
             {
                 flyoutView.DataContext = e.NewValue;
                 flyoutView.ClassicAudio.DataContext = e.NewValue as AudioFlyoutHelper;
+                flyoutView.CompactAudio.DataContext = e.NewValue as AudioFlyoutHelper;
             }
         }
 

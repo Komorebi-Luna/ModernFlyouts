@@ -374,4 +374,10 @@
   <data name="AudioFlyoutHelper.ToggleMute" xml:space="preserve">
     <value>静音或取消静音</value>
   </data>
+  <data name="Enums.DefaultFlyout.Windows10" xml:space="preserve">
+    <value>Windows 10 样式（左上角）</value>
+  </data>
+  <data name="Enums.DefaultFlyout.Windows11" xml:space="preserve">
+    <value>Windows 11 样式（底部居中）</value>
+  </data>
 </root>

@@ -503,4 +503,10 @@
   <data name="AudioFlyoutHelper.ToggleMute" xml:space="preserve">
     <value>Mute or unmute</value>
   </data>
+  <data name="Enums.DefaultFlyout.Windows10" xml:space="preserve">
+    <value>Windows 10 style · Top left</value>
+  </data>
+  <data name="Enums.DefaultFlyout.Windows11" xml:space="preserve">
+    <value>Windows 11 style · Bottom center</value>
+  </data>
 </root>

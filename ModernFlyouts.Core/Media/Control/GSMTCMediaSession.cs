@@ -13,6 +13,7 @@ using Windows.Storage.Streams;
 
 namespace ModernFlyouts.Core.Media.Control
 {
+    [System.Runtime.Versioning.SupportedOSPlatform("windows10.0.17763.0")]
     public class GSMTCMediaSession : MediaSession
     {
         private GlobalSystemMediaTransportControlsSession GSMTCSession;

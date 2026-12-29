@@ -40,10 +40,12 @@ namespace ModernFlyouts.Core.Interop
                     int status;
                     status = ZwQueryWnfStateData(ref state, null, IntPtr.Zero, out uint changestamp, buffer, ref size);
 
-                    if (status == 0xC0000023)
+                    if (status == unchecked((int)0xC0000023)) // STATUS_BUFFER_TOO_SMALL
                         continue;
+                    if (status != 0)
+                        return data;
                     buffer.SetLength(size);
-                    data = new WnfStateData(changestamp, buffer.ReadBytes(size));
+                    return new WnfStateData(changestamp, buffer.ReadBytes(size));
                 }
             }
             return data;

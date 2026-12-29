@@ -199,7 +199,7 @@ namespace ModernFlyouts.Core.Display
 
                 foreach (ManagementObject managementObject in moc)
                 {
-                    brightnessLevels = (byte[])managementObject.GetPropertyValue("Level");
+                    brightnessLevels = managementObject.GetPropertyValue("Level") as byte[] ?? Array.Empty<byte>();
                     break;
                 }
             }

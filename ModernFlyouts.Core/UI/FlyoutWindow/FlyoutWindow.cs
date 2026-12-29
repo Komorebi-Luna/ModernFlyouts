@@ -89,12 +89,27 @@ namespace ModernFlyouts.Core.UI
             PositionFlyout();
         }
 
+        // Audio presets are temporary. Never overwrite the user's custom placement.
+        private FlyoutWindowAlignments? presetAlignment;
+
+        public FlyoutWindowAlignments? PresetAlignment
+        {
+            get => presetAlignment;
+            set
+            {
+                if (presetAlignment == value)
+                    return;
+                presetAlignment = value;
+                PositionFlyout();
+            }
+        }
+
         private void PositionFlyout()
         {
             if (!HasSourceCreated)
                 return;
 
-            if (PlacementMode == FlyoutWindowPlacementMode.Auto)
+            if (PresetAlignment.HasValue || PlacementMode == FlyoutWindowPlacementMode.Auto)
             {
                 double x = 0;
                 double y = 0;

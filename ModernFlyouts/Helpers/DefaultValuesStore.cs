@@ -20,7 +20,7 @@ namespace ModernFlyouts.Helpers
 
         public const bool LockKeysModuleEnabled = true;
 
-        public const DefaultFlyout PreferredDefaultFlyout = DefaultFlyout.ModernFlyouts;
+        public const DefaultFlyout PreferredDefaultFlyout = DefaultFlyout.Windows10;
 
         public static BindablePoint DefaultFlyoutPosition => new(50, 60);
 

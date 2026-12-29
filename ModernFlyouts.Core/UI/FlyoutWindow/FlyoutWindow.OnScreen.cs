@@ -23,7 +23,7 @@ namespace ModernFlyouts.Core.UI
             bool xHandled = false;
             bool yHandled = false;
 
-            var alignment = Alignment;
+            var alignment = PresetAlignment ?? Alignment;
 
             if (alignment.HasFlag(FlyoutWindowAlignments.Left))
             {
@@ -66,7 +66,7 @@ namespace ModernFlyouts.Core.UI
             FlyoutWindowExpandDirection expandDirection = FlyoutWindowExpandDirection.Down;
             var margin = Margin;
 
-            var alignment = Alignment;
+            var alignment = PresetAlignment ?? Alignment;
 
             if (alignment.HasFlag(FlyoutWindowAlignments.Left))
             {

@@ -13,7 +13,9 @@ namespace ModernFlyouts.Core.Media.Control
 
         public override async void OnEnabled()
         {
-            NpsmService.Started += NpsmService_Started;
+            // The legacy service notification is optional on older Windows images.
+            try { NpsmService.Started += NpsmService_Started; }
+            catch (EntryPointNotFoundException) { }
             await OnNpsmServiceStarted();
         }
 
@@ -58,9 +60,7 @@ namespace ModernFlyouts.Core.Media.Control
 
         private void OnSessionsChanged(NowPlayingSessionInfo nowPlayingSessionInfo, NowPlayingSessionManagerNotificationType notificationType)
         {
-            nowPlayingSessionInfo.GetInfo(out _, out uint pid, out _);
-
-            if (NPSessionManager == null)
+            if (NPSessionManager == null || nowPlayingSessionInfo == null)
             {
                 //T H I S    S H O U L D    N E V E R    H A P P E N.
                 return;
@@ -143,7 +143,8 @@ namespace ModernFlyouts.Core.Media.Control
 
         public override async void OnDisabled()
         {
-            NpsmService.Started -= NpsmService_Started;
+            try { NpsmService.Started -= NpsmService_Started; }
+            catch (EntryPointNotFoundException) { }
             await CleanupNPSM();
         }
 

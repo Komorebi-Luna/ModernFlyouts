@@ -7,6 +7,7 @@ using Windows.Media.Control;
 
 namespace ModernFlyouts.Core.Media.Control
 {
+    [System.Runtime.Versioning.SupportedOSPlatform("windows10.0.17763.0")]
     public class GSMTCMediaSessionManager : MediaSessionManager
     {
         private GlobalSystemMediaTransportControlsSessionManager manager;
@@ -26,7 +27,7 @@ namespace ModernFlyouts.Core.Media.Control
                 manager.CurrentSessionChanged += CurrentChanged;
                 RefreshSessions();
             }
-            catch (Exception ex) when (ex is COMException or UnauthorizedAccessException)
+            catch (Exception ex) when (ex is COMException or UnauthorizedAccessException or InvalidOperationException or NotSupportedException)
             {
                 // Volume controls remain available if Windows denies media access.
             }

@@ -368,4 +368,10 @@
   <data name="Settings.VerticalAlignment" xml:space="preserve">
     <value>垂直對齊</value>
   </data>
+  <data name="Enums.DefaultFlyout.Windows10" xml:space="preserve">
+    <value>Windows 10 樣式（左上角）</value>
+  </data>
+  <data name="Enums.DefaultFlyout.Windows11" xml:space="preserve">
+    <value>Windows 11 樣式（底部置中）</value>
+  </data>
 </root>

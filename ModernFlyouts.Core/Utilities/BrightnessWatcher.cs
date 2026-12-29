@@ -8,6 +8,9 @@ namespace ModernFlyouts.Core.Utilities
     {
         private readonly ManagementEventWatcher watcher;
 
+        private static bool IsUnavailable(Exception ex) => ex is ManagementException
+            or UnauthorizedAccessException or System.Runtime.InteropServices.COMException;
+
         public event EventHandler<BrightnessChangedEventArgs> Changed;
 
         public BrightnessWatcher()
@@ -19,7 +22,7 @@ namespace ModernFlyouts.Core.Utilities
                 watcher = new ManagementEventWatcher(scope, query);
                 watcher.EventArrived += new EventArrivedEventHandler(HandleEvent);
             }
-            catch (ManagementException managementException)
+            catch (Exception managementException) when (IsUnavailable(managementException))
             {
                 Debug.WriteLine($"{nameof(BrightnessWatcher)}: " + managementException.Message);
             }
@@ -29,9 +32,9 @@ namespace ModernFlyouts.Core.Utilities
         {
             try
             {
-                watcher.Start();
+                watcher?.Start();
             }
-            catch (ManagementException managementException)
+            catch (Exception managementException) when (IsUnavailable(managementException))
             {
                 Debug.WriteLine($"{nameof(BrightnessWatcher)}: " + managementException.Message);
             }
@@ -41,9 +44,9 @@ namespace ModernFlyouts.Core.Utilities
         {
             try
             {
-                watcher.Stop();
+                watcher?.Stop();
             }
-            catch (ManagementException managementException)
+            catch (Exception managementException) when (IsUnavailable(managementException))
             {
                 Debug.WriteLine($"{nameof(BrightnessWatcher)}: " + managementException.Message);
             }

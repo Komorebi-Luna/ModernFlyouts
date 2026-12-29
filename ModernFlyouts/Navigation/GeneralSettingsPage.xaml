@@ -38,7 +38,7 @@
                         Header="{x:Static resx:Strings.Settings_DefaultFlyoutDescription}"
                         ItemTemplate="{StaticResource LocalizedEnumItemTemplate}"
                         ItemsSource="{toolkit:EnumValues Type=local:DefaultFlyout}"
-                        SelectedItem="{Binding DefaultFlyout}" />
+                        SelectedItem="{Binding DefaultFlyout, Mode=TwoWay}" />
                     <ui:SimpleStackPanel x:Name="WarningPanel" Spacing="10"
                                          Visibility="{Binding ElementName=DefaultFlyoutSelector, Path=SelectedIndex,
                                             Converter={StaticResource IndexToVisibilityConverter}}">

@@ -139,8 +139,7 @@ namespace ModernFlyouts
 
             NativeFlyoutHandler.Instance.NativeFlyoutShown += (_, _) => OnNativeFlyoutShown();
             KeyboardHook = new KeyboardHook();
-            if (NativeFlyoutHandler.UsesXamlFlyout)
-                KeyboardHook.KeyDown += OnAudioKeyDown;
+            KeyboardHook.KeyDown += OnAudioKeyDown;
 
             #region App Data
 
@@ -347,9 +346,12 @@ namespace ModernFlyouts
         private bool HasRecentTrigger(long milliseconds) =>
             prevTriggerData != null && Environment.TickCount64 - prevTriggerData.Timestamp < milliseconds;
 
+        private bool UsesCustomFlyout => defaultFlyout is DefaultFlyout.Windows10
+            or DefaultFlyout.Windows11 or DefaultFlyout.ModernFlyouts;
+
         private void OnNativeFlyoutShown()
         {
-            if (DefaultFlyout == DefaultFlyout.ModernFlyouts)
+            if (UsesCustomFlyout)
             {
                 if (Handled())
                     NativeFlyoutHandler.Instance.HideNativeFlyout();
@@ -409,7 +411,7 @@ namespace ModernFlyouts
 
         private void ShowFlyout(FlyoutHelperBase helper)
         {
-            if (DefaultFlyout != DefaultFlyout.ModernFlyouts || !helper.IsEnabled)
+            if (!UsesCustomFlyout || !helper.IsEnabled)
             {
                 return;
             }
@@ -421,6 +423,12 @@ namespace ModernFlyouts
                 NativeFlyoutHandler.Instance.HideNativeFlyout();
             }
 
+            OnScreenFlyoutWindow.PresetAlignment = helper == AudioFlyoutHelper ? defaultFlyout switch
+            {
+                DefaultFlyout.Windows10 => FlyoutWindowAlignments.Top | FlyoutWindowAlignments.Left,
+                DefaultFlyout.Windows11 => FlyoutWindowAlignments.Bottom,
+                _ => null
+            } : null;
             OnScreenFlyoutView.FlyoutHelper = helper;
             OnScreenFlyoutWindow.IsOpen = true;
             OnScreenFlyoutWindow.StartCloseTimer();
@@ -439,10 +447,9 @@ namespace ModernFlyouts
 
         private void OnDefaultFlyoutChanged()
         {
-            if (defaultFlyout != DefaultFlyout.ModernFlyouts)
-            {
-                OnScreenFlyoutWindow.IsOpen = false;
-            }
+            OnScreenFlyoutWindow.IsOpen = false;
+            prevTriggerData = null;
+            AudioFlyoutHelper?.RefreshLayout();
             if (defaultFlyout == DefaultFlyout.WindowsDefault)
             {
                 NativeFlyoutHandler.Instance.ShowNativeFlyout();
@@ -569,7 +576,9 @@ namespace ModernFlyouts
     public enum DefaultFlyout
     {
         WindowsDefault = 0,
-        ModernFlyouts = 1,
-        None = 2
+        Windows10 = 1,
+        Windows11 = 2,
+        ModernFlyouts = 3,
+        None = 4
     }
 }

@@ -2,6 +2,7 @@
 using System.Collections.Generic;
 using System.IO;
 using System.IO.Pipes;
+using System.Linq;
 using System.Threading;
 
 namespace ModernFlyouts.AppLifecycle
@@ -48,7 +49,7 @@ namespace ModernFlyouts.AppLifecycle
 
         private static async void CreateRemoteService(string channelName)
         {
-            using NamedPipeServerStream pipeServer = new(channelName, PipeDirection.In);
+            using NamedPipeServerStream pipeServer = new(channelName, PipeDirection.In, 1, PipeTransmissionMode.Byte, PipeOptions.Asynchronous | PipeOptions.CurrentUserOnly);
             while (true)
             {
                 await pipeServer.WaitForConnectionAsync().ConfigureAwait(false);
@@ -65,35 +66,44 @@ namespace ModernFlyouts.AppLifecycle
 
         public static void ProcessCommandLineArgs(IList<string> args, bool isFirstInstance = true)
         {
-            string arg = string.Empty;
-
-            if (args?.Count > 0)
+            // FullTrustProcessLauncher may include activation arguments of its own.
+            var command = args.FirstOrDefault(a => a.StartsWith("/", StringComparison.Ordinal))?.ToLowerInvariant();
+            switch (command)
             {
-                arg = args[0];
-            }
-
-            if (arg == string.Empty)
-            {
-                if (!isFirstInstance)
-                {
+                case null:
+                    if (!isFirstInstance)
+                        Program.RunCommand(RunCommandType.ShowSettings);
+                    break;
+                case "/start":
+                    break;
+                case "/win10":
+                    Program.ApplyStyle(DefaultFlyout.Windows10);
+                    break;
+                case "/win11":
+                    Program.ApplyStyle(DefaultFlyout.Windows11);
+                    break;
+                case "/modern":
+                    Program.ApplyStyle(DefaultFlyout.ModernFlyouts);
+                    break;
+                case "/system":
+                    Program.ApplyStyle(DefaultFlyout.WindowsDefault);
+                    break;
+                case "/none":
+                    Program.ApplyStyle(DefaultFlyout.None);
+                    break;
+                case JumpListHelper.arg_settings:
                     Program.RunCommand(RunCommandType.ShowSettings);
-                }
-            }
-            else if (arg.ToLowerInvariant() == JumpListHelper.arg_settings)
-            {
-                Program.RunCommand(RunCommandType.ShowSettings);
-            }
-            else if (arg.ToLowerInvariant() == JumpListHelper.arg_restore)
-            {
-                Program.RunCommand(RunCommandType.RestoreDefault);
-            }
-            else if (arg.ToLowerInvariant() == JumpListHelper.arg_exit)
-            {
-                Program.RunCommand(RunCommandType.SafeExit);
-            }
-            else if (arg.ToLowerInvariant() == JumpListHelper.arg_appupdated)
-            {
-                Program.RunCommand(RunCommandType.AppUpdated);
+                    break;
+                case JumpListHelper.arg_restore:
+                case JumpListHelper.arg_exit:
+                    if (isFirstInstance)
+                        Environment.Exit(0);
+                    Program.RunCommand(command == JumpListHelper.arg_restore
+                        ? RunCommandType.RestoreDefault : RunCommandType.SafeExit);
+                    break;
+                case JumpListHelper.arg_appupdated:
+                    Program.RunCommand(RunCommandType.AppUpdated);
+                    break;
             }
         }
 
@@ -106,7 +116,7 @@ namespace ModernFlyouts.AppLifecycle
             }
 
             using NamedPipeClientStream pipeClient = new(".", channelName, PipeDirection.Out);
-            pipeClient.Connect(0);
+            pipeClient.Connect(3000);
 
             StreamWriter writer = new(pipeClient) { AutoFlush = true };
             writer.Write(rawArgs);

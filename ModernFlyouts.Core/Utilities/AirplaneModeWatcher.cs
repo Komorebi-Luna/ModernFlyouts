@@ -8,6 +8,9 @@ namespace ModernFlyouts.Core.Utilities
     {
         private readonly ManagementEventWatcher watcher;
 
+        private static bool IsUnavailable(Exception ex) => ex is ManagementException
+            or UnauthorizedAccessException or System.Runtime.InteropServices.COMException;
+
         public event EventHandler<AirplaneModeChangedEventArgs> Changed;
 
         public AirplaneModeWatcher()
@@ -22,7 +25,7 @@ namespace ModernFlyouts.Core.Utilities
                 watcher = new ManagementEventWatcher(query);
                 watcher.EventArrived += new EventArrivedEventHandler(HandleEvent);
             }
-            catch (ManagementException managementException)
+            catch (Exception managementException) when (IsUnavailable(managementException))
             {
                 Debug.WriteLine($"{nameof(AirplaneModeWatcher)}: " + managementException.Message);
             }
@@ -30,18 +33,20 @@ namespace ModernFlyouts.Core.Utilities
 
         public void Start()
         {
-            watcher.Start();
+            try { watcher?.Start(); }
+            catch (Exception ex) when (IsUnavailable(ex)) { Debug.WriteLine(ex); }
         }
 
         public void Stop()
         {
-            watcher.Stop();
+            try { watcher?.Stop(); }
+            catch (Exception ex) when (IsUnavailable(ex)) { Debug.WriteLine(ex); }
         }
 
         public static bool GetIsAirplaneModeEnabled()
         {
             var regkey = Microsoft.Win32.Registry.LocalMachine.OpenSubKey(@"SYSTEM\CurrentControlSet\Control\RadioManagement\SystemRadioState", false);
-            return (int)regkey?.GetValue("", 1) == 1;
+            return regkey?.GetValue("", 0) is int state && state == 1;
         }
 
         private void HandleEvent(object sender, EventArrivedEventArgs e)

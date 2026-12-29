@@ -26,8 +26,15 @@ namespace ModernFlyouts.Helpers
         public static bool IsPackaged => PackageData != null;
         private static readonly Dictionary<string, string> LocalValues = ReadLocalValues();
 
+        [System.Runtime.InteropServices.DllImport("kernel32.dll")]
+        private static extern int GetCurrentPackageFullName(ref uint length, IntPtr name);
+
         private static ApplicationData GetPackageData()
         {
+            uint length = 0;
+            if (GetCurrentPackageFullName(ref length, IntPtr.Zero) != 122) // ERROR_INSUFFICIENT_BUFFER
+                return null;
+
             try { return ApplicationData.Current; }
             catch (InvalidOperationException) { return null; }
             catch (System.Runtime.InteropServices.COMException) { return null; }
@@ -190,8 +197,17 @@ namespace ModernFlyouts.Helpers
 
         public static DefaultFlyout DefaultFlyout
         {
-            get => GetValue(DefaultValuesStore.PreferredDefaultFlyout);
-            set => SetValue(value);
+            get
+            {
+                // beta.6 used a separate toggle for the ModernFlyouts option.
+                var previous = GetValue(DefaultFlyout.ModernFlyouts, nameof(DefaultFlyout));
+                if (previous == DefaultFlyout.ModernFlyouts)
+                    previous = GetValue(true, "UseClassicLayout") ? DefaultFlyout.Windows10 : DefaultFlyout.ModernFlyouts;
+
+                var style = GetValue(previous, "FlyoutStyle");
+                return Enum.IsDefined(style) ? style : DefaultValuesStore.PreferredDefaultFlyout;
+            }
+            set => SetValue(value, "FlyoutStyle");
         }
 
         public static BindablePoint DefaultFlyoutPosition
@@ -255,12 +271,6 @@ namespace ModernFlyouts.Helpers
         #region Module Specific
 
         #region Audio module related
-
-        public static bool UseClassicLayout
-        {
-            get => GetValue(Core.Interop.NativeFlyoutHandler.UsesXamlFlyout);
-            set => SetValue(value);
-        }
 
         public static bool ShowGSMTCInVolumeFlyout
         {

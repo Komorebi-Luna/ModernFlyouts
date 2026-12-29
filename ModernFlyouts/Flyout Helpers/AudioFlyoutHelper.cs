@@ -1,6 +1,5 @@
 ﻿using CommunityToolkit.Mvvm.Input;
 using ModernFlyouts.Controls;
-using ModernFlyouts.Core.Interop;
 using ModernFlyouts.Core.Media.Control;
 using ModernFlyouts.Core.Utilities;
 using ModernFlyouts.Helpers;
@@ -30,16 +29,13 @@ namespace ModernFlyouts
 
         #region Properties
 
-        private bool useClassicLayout = AppDataHelper.UseClassicLayout;
+        public bool UseClassicLayout => FlyoutHandler.Instance.DefaultFlyout == DefaultFlyout.Windows10;
+        public bool UseCompactLayout => FlyoutHandler.Instance.DefaultFlyout == DefaultFlyout.Windows11;
 
-        public bool UseClassicLayout
+        internal void RefreshLayout()
         {
-            get => useClassicLayout;
-            set
-            {
-                if (SetProperty(ref useClassicLayout, value))
-                    AppDataHelper.UseClassicLayout = value;
-            }
+            OnPropertyChanged(nameof(UseClassicLayout));
+            OnPropertyChanged(nameof(UseCompactLayout));
         }
 
         public MediaSession ActiveSession => sessionManager.CurrentMediaSession
@@ -50,6 +46,8 @@ namespace ModernFlyouts
             get => volumeControl.VolumeSlider.Value;
             set => volumeControl.VolumeSlider.Value = value;
         }
+
+        public string VolumeGlyph => volumeControl.VolumeGlyph.Glyph;
 
         public bool IsMuted { get; private set; }
 
@@ -134,12 +132,17 @@ namespace ModernFlyouts
             PrimaryContent = volumeControl;
             client = new AudioDeviceNotificationClient();
 
-            enumerator = new MMDeviceEnumerator();
-            enumerator.RegisterEndpointNotificationCallback(client);
-
-            if (enumerator.HasDefaultAudioEndpoint(DataFlow.Render, Role.Multimedia))
+            try
             {
-                UpdateDevice(enumerator.GetDefaultAudioEndpoint(DataFlow.Render, Role.Multimedia));
+                enumerator = new MMDeviceEnumerator();
+                enumerator.RegisterEndpointNotificationCallback(client);
+                if (enumerator.HasDefaultAudioEndpoint(DataFlow.Render, Role.Multimedia))
+                    UpdateDevice(enumerator.GetDefaultAudioEndpoint(DataFlow.Render, Role.Multimedia));
+            }
+            catch (System.Runtime.InteropServices.COMException)
+            {
+                // Missing audio endpoints must not prevent settings or media control.
+                UpdateDevice(null);
             }
 
             OnEnabled();
@@ -155,7 +158,7 @@ namespace ModernFlyouts
             ValidatePrimaryContentVisible();
             ValidateSecondaryContentVisible();
 
-            if ((isVolumeFlyout && PrimaryContentVisible) || (isMediaKey && SecondaryContentVisible))
+            if ((isVolumeFlyout && (PrimaryContentVisible || SecondaryContentVisible)) || (isMediaKey && SecondaryContentVisible))
             {
                 return true;
             }
@@ -253,6 +256,7 @@ namespace ModernFlyouts
                 _isInCodeValueChange = false;
                 OnPropertyChanged(nameof(Volume));
                 OnPropertyChanged(nameof(IsMuted));
+                OnPropertyChanged(nameof(VolumeGlyph));
             });
         }
 
@@ -334,7 +338,10 @@ namespace ModernFlyouts
 
         private void SetupMediaSessionManager()
         {
-            sessionManager = NativeFlyoutHandler.UsesXamlFlyout
+            // GSMTC arrived in 1809, independently of the Windows 11 XAML flyout.
+            sessionManager = OperatingSystem.IsWindowsVersionAtLeast(10, 0, 17763)
+                && Windows.Foundation.Metadata.ApiInformation.IsTypePresent(
+                    "Windows.Media.Control.GlobalSystemMediaTransportControlsSessionManager")
                 ? new GSMTCMediaSessionManager()
                 : new NowPlayingMediaSessionManager();
 

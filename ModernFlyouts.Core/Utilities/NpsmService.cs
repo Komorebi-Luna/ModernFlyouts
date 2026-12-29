@@ -5,7 +5,6 @@ namespace ModernFlyouts.Core.Utilities
 {
     public static class NpsmService
     {
-        private static readonly ulong WNF_NPSM_SERVICE_STARTED = 0xC951E23A3BC0875;
         private static readonly ulong WNF_SHEL_SESSION_LOGON_COMPLETE = 0xD83063EA3BE3835;
 
         private static readonly object _subscriptionLock = new object();
@@ -47,7 +46,7 @@ namespace ModernFlyouts.Core.Utilities
                 {
                     _started -= value;
 
-                    if (_started == null)
+                    if (_started == null && _subId != IntPtr.Zero)
                     {
                         Wnf.UnsubscribeWnf(_subId);
                         _subId = IntPtr.Zero;

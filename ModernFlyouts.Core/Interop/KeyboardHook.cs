@@ -36,14 +36,11 @@ namespace ModernFlyouts.Core.Interop
             _procDelegate = new HookProc(KeyboardProc);
             var module = System.Diagnostics.Process.GetCurrentProcess().MainModule;
             IntPtr handle = GetModuleHandle(module.ModuleName);
-            HHookID = (IntPtr)SetWindowsHookEx(WH_KEYBOARD_LL, _procDelegate, handle, 0);
-            if (HHookID == IntPtr.Zero)
-            {
-                throw new Exception("Could not set keyboard hook");
-            }
+            // If a policy blocks the hook, keep the shell message path available.
+            HHookID = SetWindowsHookEx(WH_KEYBOARD_LL, _procDelegate, handle, 0);
         }
 
-        private int KeyboardProc(int nCode, IntPtr wParam, IntPtr lParam)
+        private IntPtr KeyboardProc(int nCode, IntPtr wParam, IntPtr lParam)
         {
             if (nCode == HC_ACTION)
             {
@@ -63,14 +60,14 @@ namespace ModernFlyouts.Core.Interop
                 }
             }
 
-            return CallNextHookEx((int)IntPtr.Zero, nCode, wParam, lParam);
+            return CallNextHookEx(IntPtr.Zero, nCode, wParam, lParam);
         }
 
         ~KeyboardHook()
         {
             if (HHookID != IntPtr.Zero)
             {
-                UnhookWindowsHookEx((int)HHookID);
+                UnhookWindowsHookEx(HHookID);
             }
         }
     }

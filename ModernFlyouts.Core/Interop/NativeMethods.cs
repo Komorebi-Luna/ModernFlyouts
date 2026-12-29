@@ -684,7 +684,7 @@ namespace ModernFlyouts.Core.Interop
 
         #region Windowing related
 
-        [DllImport("user32.dll", SetLastError = true, EntryPoint = "CreateWindowEx")]
+        [DllImport("user32.dll", SetLastError = true, EntryPoint = "CreateWindowExW", ExactSpelling = true)]
         internal static extern IntPtr CreateWindowEx(int dwExStyle,
             ushort regResult,
             [MarshalAs(UnmanagedType.LPWStr)] string lpWindowName,
@@ -713,10 +713,10 @@ namespace ModernFlyouts.Core.Interop
                    IntPtr lpParam,
                    int dwBand);
 
-        [DllImport("user32.dll", SetLastError = true, EntryPoint = "RegisterClassEx")]
+        [DllImport("user32.dll", SetLastError = true, EntryPoint = "RegisterClassExW", ExactSpelling = true)]
         internal static extern ushort RegisterClassEx([In] ref WNDCLASSEX lpWndClass);
 
-        [DllImport("user32.dll")]
+        [DllImport("user32.dll", CharSet = CharSet.Unicode)]
         internal static extern IntPtr DefWindowProc(IntPtr hWnd, uint uMsg, IntPtr wParam, IntPtr lParam);
 
         [DllImport("user32.dll")]
@@ -847,18 +847,18 @@ namespace ModernFlyouts.Core.Interop
 
         #region Hooking
 
-        internal delegate int HookProc(int nCode, IntPtr wParam, IntPtr lParam);
+        internal delegate IntPtr HookProc(int nCode, IntPtr wParam, IntPtr lParam);
 
         internal delegate void WinEventDelegate(IntPtr hWinEventHook, uint eventType, IntPtr hWnd, int idObject, int idChild, uint dwEventThread, uint dwmsEventTime);
 
         [DllImport("User32.dll", CharSet = CharSet.Auto, CallingConvention = CallingConvention.StdCall)]
-        internal static extern int SetWindowsHookEx(int idHook, HookProc hookProc, IntPtr hInstance, int wParam);
+        internal static extern IntPtr SetWindowsHookEx(int idHook, HookProc hookProc, IntPtr hInstance, int wParam);
 
         [DllImport("User32.dll", CharSet = CharSet.Auto, CallingConvention = CallingConvention.StdCall)]
-        internal static extern int CallNextHookEx(int idHook, int nCode, IntPtr wParam, IntPtr lParam);
+        internal static extern IntPtr CallNextHookEx(IntPtr idHook, int nCode, IntPtr wParam, IntPtr lParam);
 
         [DllImport("User32.dll", CharSet = CharSet.Auto, CallingConvention = CallingConvention.StdCall)]
-        internal static extern bool UnhookWindowsHookEx(int idHook);
+        internal static extern bool UnhookWindowsHookEx(IntPtr idHook);
 
         [DllImport("user32.dll")]
         internal static extern IntPtr SetWinEventHook(uint eventMin, uint eventMax, IntPtr hmodWinEventProc, WinEventDelegate lpfnWinEventProc, uint idProcess, uint idThread, uint dwFlags);

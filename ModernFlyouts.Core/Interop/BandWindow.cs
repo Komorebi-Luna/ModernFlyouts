@@ -321,22 +321,28 @@ namespace ModernFlyouts.Core.Interop
             if (regResult == 0)
                 throw new Win32Exception(Marshal.GetLastWin32Error());
 
-            IntPtr hWnd = CreateWindowInBand(
-                    (int)(ExtendedWindowStyles.WS_EX_TRANSPARENT | ExtendedWindowStyles.WS_EX_NOREDIRECTIONBITMAP
-                    | (Activatable ? 0 : ExtendedWindowStyles.WS_EX_NOACTIVATE)
-                    | (TopMost ? ExtendedWindowStyles.WS_EX_TOPMOST : 0)),
-                    regResult,
-                    string.Empty,
-                    (uint)WindowStyles.WS_POPUP & ~(uint)WindowStyles.WS_SYSMENU,
-                    0,
-                    0,
-                    0,
-                    0,
-                    IntPtr.Zero,
-                    IntPtr.Zero,
-                    wind_class.hInstance,
-                    IntPtr.Zero,
-                    (int)ZBandID);
+            int exStyle = (int)(ExtendedWindowStyles.WS_EX_TRANSPARENT | ExtendedWindowStyles.WS_EX_NOREDIRECTIONBITMAP
+                | (Activatable ? 0 : ExtendedWindowStyles.WS_EX_NOACTIVATE)
+                | (TopMost ? ExtendedWindowStyles.WS_EX_TOPMOST : 0));
+            uint style = (uint)WindowStyles.WS_POPUP & ~(uint)WindowStyles.WS_SYSMENU;
+
+            // Ordinary desktop windows need no private shell entry point.
+            IntPtr hWnd = IntPtr.Zero;
+            if (ZBandID != ZBandID.Desktop && ZBandID != ZBandID.Default)
+            {
+                try
+                {
+                    hWnd = CreateWindowInBand(exStyle, regResult, string.Empty, style, 0, 0, 0, 0,
+                        IntPtr.Zero, IntPtr.Zero, wind_class.hInstance, IntPtr.Zero, (int)ZBandID);
+                }
+                catch (EntryPointNotFoundException) { }
+            }
+
+            if (hWnd == IntPtr.Zero)
+            {
+                hWnd = CreateWindowEx(exStyle, regResult, string.Empty, style, 0, 0, 0, 0,
+                    IntPtr.Zero, IntPtr.Zero, wind_class.hInstance, IntPtr.Zero);
+            }
 
             if (hWnd == IntPtr.Zero)
                 throw new Win32Exception(Marshal.GetLastWin32Error());

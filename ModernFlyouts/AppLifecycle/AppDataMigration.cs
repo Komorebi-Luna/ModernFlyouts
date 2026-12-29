@@ -10,6 +10,9 @@ namespace ModernFlyouts.AppLifecycle
         /// </summary>
         public static void Perform()
         {
+            if (!AppDataHelper.IsPackaged)
+                return;
+
             try
             {
                 string topBarEnabled = "TopBarEnabled";
