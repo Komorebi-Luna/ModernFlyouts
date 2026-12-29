@@ -1,5 +1,8 @@
 blank_issues_enabled: true
 contact_links:
+  - name: "\U0001F4E6 Download and portable guide (this fork)"
+    url: https://github.com/Komorebi-Luna/ModernFlyouts/releases
+    about: Download the Windows 11 portable ZIP and read the install steps for the Komorebi-Luna fork
   - name: "\U0001F4DA ModernFlyouts user documentation"
     url: https://modernflyouts-community.github.io/docs/#/
     about: Documentation for users of ModernFlyouts

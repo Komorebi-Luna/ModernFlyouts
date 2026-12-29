@@ -1,0 +1,54 @@
+name: Portable release
+
+on:
+  push:
+    tags:
+      - 'v*'
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: 'Existing tag to build and publish (e.g. v0.10.0-beta.6)'
+        required: true
+        type: string
+
+permissions:
+  contents: write
+
+jobs:
+  release:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ inputs.tag || github.ref }}
+
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: 9.0.x
+
+      - name: Build portable ZIP
+        shell: pwsh
+        run: ./scripts/Publish-Portable.ps1
+
+      - name: Create or update GitHub Release
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $tag = "${{ inputs.tag || github.ref_name }}"
+          $version = ([xml](Get-Content -Raw Directory.Build.props)).Project.PropertyGroup.Version
+          $zip = "artifacts/ModernFlyouts-$version-win-x64.zip"
+          $sha = "$zip.sha256"
+          if (-not (Test-Path -LiteralPath $zip)) { throw "Missing $zip" }
+
+          gh release view $tag *> $null
+          if ($LASTEXITCODE -eq 0) {
+            gh release upload $tag $zip $sha --clobber
+          }
+          else {
+            $extra = @()
+            if ($version -match '-') { $extra += '--prerelease' }
+            gh release create $tag $zip $sha --title "v$version" --generate-notes @extra
+          }
+          if ($LASTEXITCODE -ne 0) { throw "Publishing release $tag failed." }

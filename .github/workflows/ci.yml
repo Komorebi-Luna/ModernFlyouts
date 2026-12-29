@@ -1,0 +1,33 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: 9.0.x
+
+      - name: Build x64 Release (self-contained)
+        run: >
+          dotnet publish ModernFlyouts/ModernFlyouts.csproj
+          -c Release -r win-x64 -p:Platform=x64 -p:RuntimeIdentifiers=win-x64
+          -p:DebugType=None --self-contained true -o ci-out
+
+      - name: Check output
+        shell: pwsh
+        run: |
+          if (-not (Test-Path -LiteralPath 'ci-out/ModernFlyouts.exe')) {
+            throw 'ModernFlyouts.exe was not produced.'
+          }

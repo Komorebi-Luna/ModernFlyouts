@@ -1,22 +1,62 @@
 # ModernFlyouts Classic · v0.10.0-beta.6
 
-[Komorebi-Luna 的社区分支](https://github.com/Komorebi-Luna/ModernFlyouts) 在 Windows 11 22H2 及以后的版本上，通过 ModernFlyouts 重现 Windows 10 和 Windows 11 21H2 的左上角音量与音乐控件。按音量键即可查看当前曲目、控制播放。支持切回原有 ModernFlyouts 布局，也可以退出并恢复 Windows 自带的底部音量条。
+[Komorebi-Luna 的社区分支](https://github.com/Komorebi-Luna/ModernFlyouts)，在 Windows 11 22H2 及以后的版本上，用 ModernFlyouts 重现 Windows 10 / Windows 11 21H2 的左上角音量与音乐控件。按音量键或媒体键即可看到当前曲目并控制播放；也可以切回上游布局，或退出并恢复 Windows 自带的底部音量条。
 
 ![Windows 11 23H2 上的经典面板，使用无声测试会话](docs/images/ClassicAudio.png)
 
-[使用说明](docs/Portable.md) · [更新日志 / Release notes](docs/release_notes.md) · [上游项目](https://github.com/ModernFlyouts-Community/ModernFlyouts)
+## 下载安装
 
-This fork restores a top-left Windows 10-style volume and playback panel on Windows 11 build 22621 and later. It uses Windows media sessions and leaves the system files untouched. The Microsoft Store links and badges in the original README below refer to upstream.
+免安装 x64 版，已内置 .NET 桌面运行时，不需要管理员权限：
 
-### Build the portable x64 ZIP
+**[下载 ModernFlyouts-0.10.0-beta.6-win-x64.zip](https://github.com/Komorebi-Luna/ModernFlyouts/releases/download/v0.10.0-beta.6/ModernFlyouts-0.10.0-beta.6-win-x64.zip)**（约 80 MB） · [SHA-256 校验文件](https://github.com/Komorebi-Luna/ModernFlyouts/releases/download/v0.10.0-beta.6/ModernFlyouts-0.10.0-beta.6-win-x64.zip.sha256) · [全部版本](https://github.com/Komorebi-Luna/ModernFlyouts/releases)
 
-From the repository root on Windows with PowerShell 7 and the .NET 9 SDK, run
+1. 如果正在运行其他 ModernFlyouts（包括微软商店版或上游版），先从托盘退出。
+2. 下载 ZIP 并**完整解压**到任意文件夹，不要直接在压缩包里双击运行。
+3. 双击文件夹里的 `ModernFlyouts.exe`。在支持 Windows 系统媒体控制的播放器里播放音乐，然后按音量键或媒体键；Windows 11 22H2 起首次运行默认在左上角显示经典面板。
+4. 需要改设置时再次运行 `ModernFlyouts.exe`。不想用了：从托盘退出后删除文件夹即可；个人设置保存在 `%LOCALAPPDATA%\Komorebi-Luna\ModernFlyouts\settings.json`，可一并删除。
+
+- **系统要求**：Windows 11 22H2（内部版本 22621）或更高，x64。Windows 10 和 Windows 11 21H2 会走上游原有的宿主路径，本次未验证。
+- **未做代码签名**：首次运行 SmartScreen 可能提示“已保护你的电脑”，点「更多信息 → 仍要运行」即可；介意的话先核对 SHA-256。正式签名的 MSIX 安装包来自上游，见下方原版 README。
+- **恢复系统默认**：设置 →「常规 → 默认浮出控件 → Windows 默认」，或从托盘图标退出。
+- **实测范围**：Windows 11 23H2 x64（22631）。22H2、24H2 及以后、旧系统、ARM64 / x86 均未逐一验证，详见 [发布说明](docs/release_notes.md)。
+
+校验下载的文件（PowerShell，两个输出应一致）：
+
+```powershell
+(Get-FileHash .\ModernFlyouts-0.10.0-beta.6-win-x64.zip -Algorithm SHA256).Hash.ToLower()
+Get-Content .\ModernFlyouts-0.10.0-beta.6-win-x64.zip.sha256
+```
+
+### 这个分支改了什么
+
+- 音频模块「常规」新增经典布局开关，Windows 11 22H2 及以后默认开启：左侧竖条是音量（可拖动、滚轮、点击静音），右侧显示当前会话的曲名、歌手、封面和上一曲 / 播放暂停 / 下一曲按钮。没有媒体会话时按音量键只显示音量。
+- 适配 Windows 11 新版浮层：修复首次显示漏识别、重复触发、资源管理器重启后失联，以及旧按键记录挡住后续音量键 / 媒体键的问题；按键本身仍由 Windows 和播放器处理。
+- 新系统改用系统媒体会话接口 GSMTC，处理同一应用多个窗口、快速切歌时的过期封面、播放器退出等情况；旧系统保留原有路径。
+- 免安装版独立保存设置；移除 App Center 分析及相关发布依赖；更新隐私说明、版本号与分支链接。
+
+### 已知限制
+
+- 经典布局一次只显示一个媒体会话；封面和可用按钮取决于播放器。
+- 不修改 Windows 任何系统文件，也不替换任务栏快速设置里的媒体卡片；个别系统版本上底部音量条可能仍会短暂闪现。
+- 这是桌面浮层替代方案，锁屏、全屏独占游戏等场景尚未验证。
+
+### 文档
+
+[使用说明](docs/Portable.md) · [更新日志](docs/release_notes.md) · [回归测试步骤](docs/ClassicAudioTesting.md) · [隐私说明](Privacy.md) · [第三方声明](NOTICE.md) · [许可证 (MIT)](LICENSE) · [安全策略](SECURITY.md) · [上游项目](https://github.com/ModernFlyouts-Community/ModernFlyouts)
+
+### English quick start
+
+This fork restores the classic top-left Windows 10-style volume and media panel on Windows 11 build 22621 and later. Download `ModernFlyouts-0.10.0-beta.6-win-x64.zip` from [Releases](https://github.com/Komorebi-Luna/ModernFlyouts/releases), exit any other ModernFlyouts instance, extract the archive and run `ModernFlyouts.exe` (self-contained x64, no admin rights, unsigned). The classic layout is on by default; switch it in the audio module's General tab, or select Windows Default / exit from the tray to bring back the system flyout. The app does not touch Windows system files. The Microsoft Store links and badges in the original README below refer to upstream, not to this fork.
+
+### 从源码构建 / Build from source
+
+在装有 PowerShell 7 和 .NET 9 SDK 的 Windows 上，于仓库根目录运行：
 
 ```powershell
 ./scripts/Publish-Portable.ps1
 ```
 
-The script writes the self-contained ZIP and its SHA-256 checksum to `artifacts/`. See [testing instructions](docs/ClassicAudioTesting.md) for the silent media session probe.
+脚本把自包含 ZIP 和 SHA-256 校验文件写到 `artifacts/`。测试用的无声媒体会话播放器见 [docs/ClassicAudioTesting.md](docs/ClassicAudioTesting.md)。推送 `v*` 标签时 GitHub Actions 会重新构建并更新 Release 附件（`.github/workflows/release.yml`）。
 
 ---
 

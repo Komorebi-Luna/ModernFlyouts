@@ -1,5 +1,7 @@
 # Contributing to ModernFlyouts
 
+> **About this fork:** [Komorebi-Luna/ModernFlyouts](https://github.com/Komorebi-Luna/ModernFlyouts) is a community fork of ModernFlyouts. For the classic volume / media panel and portable builds, please use this fork's [issue tracker](https://github.com/Komorebi-Luna/ModernFlyouts/issues); security reports go through [SECURITY.md](SECURITY.md). The upstream badges and links further down apply to the original project.
+
 Thank you for showing your interest in contributing to **ModernFlyouts**!
 
 You can contribute to **ModernFlyouts** by filing issues (which includes bug reports and feature requests) making pull requests (including code, docs and translations). Simply filing issues for the problems you encounter is a great way to contribute. Contributing code via PRs is greatly appreciated!
