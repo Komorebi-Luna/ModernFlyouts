@@ -15,6 +15,7 @@
             <GroupBox Header="{x:Static resx:Strings.Settings_Behavior}">
                 <ui:SimpleStackPanel Spacing="10">
                     <ui:ToggleSwitch Header="{x:Static resx:Strings.Settings_RunAtStartup}" IsOn="{Binding RunAtStartup}"
+                                     Visibility="{Binding Source={x:Static helpers:AppDataHelper.IsPackaged}, Converter={StaticResource BooleanToVisibilityConverter}}"
                                      OnContent="{x:Static resx:Strings.Settings_On}"
                                      OffContent="{x:Static resx:Strings.Settings_Off}" />
                     <ComboBox ItemsSource="{x:Static helpers:LocalizationHelper.SupportedLanguages}"

@@ -17,6 +17,7 @@ using System.Diagnostics;
 using System.Linq;
 using System.Windows;
 using System.Windows.Data;
+using System.Windows.Input;
 using static ModernFlyouts.Core.Interop.NativeMethods;
 
 namespace ModernFlyouts
@@ -138,6 +139,8 @@ namespace ModernFlyouts
 
             NativeFlyoutHandler.Instance.NativeFlyoutShown += (_, _) => OnNativeFlyoutShown();
             KeyboardHook = new KeyboardHook();
+            if (NativeFlyoutHandler.UsesXamlFlyout)
+                KeyboardHook.KeyDown += OnAudioKeyDown;
 
             #region App Data
 
@@ -171,7 +174,8 @@ namespace ModernFlyouts
                 RunAtStartup = await StartupHelper.GetRunAtStartupEnabled();
             }
 
-            getStartupStatus();
+            if (AppDataHelper.IsPackaged)
+                getStartupStatus();
 
             #endregion
 
@@ -323,6 +327,26 @@ namespace ModernFlyouts
             });
         }
 
+        private void OnAudioKeyDown(Key key, int virtualKey)
+        {
+            // Some players consume media keys before a SHELLHOOK notification.
+            // Leave playback and volume changes to Windows and the active player.
+            var type = key switch
+            {
+                Key.MediaPlayPause or Key.MediaPreviousTrack or Key.MediaNextTrack or Key.MediaStop => FlyoutTriggerType.Media,
+                Key.VolumeUp or Key.VolumeDown or Key.VolumeMute => FlyoutTriggerType.Volume,
+                _ => (FlyoutTriggerType?)null
+            };
+            if (type.HasValue)
+            {
+                Application.Current.Dispatcher.InvokeAsync(() =>
+                    ProcessFlyoutTrigger(new() { TriggerType = type.Value }));
+            }
+        }
+
+        private bool HasRecentTrigger(long milliseconds) =>
+            prevTriggerData != null && Environment.TickCount64 - prevTriggerData.Timestamp < milliseconds;
+
         private void OnNativeFlyoutShown()
         {
             if (DefaultFlyout == DefaultFlyout.ModernFlyouts)
@@ -330,12 +354,8 @@ namespace ModernFlyouts
                 if (Handled())
                     NativeFlyoutHandler.Instance.HideNativeFlyout();
 
-                if (prevTriggerData != null
-                    && !prevTriggerData.IsExpired)
-                {
-                    prevTriggerData.IsExpired = true;
+                if (HasRecentTrigger(250))
                     return;
-                }
 
                 // When the native flyout is triggered by some factors
                 // that are neither ShellHook messages or airplane mode changes
@@ -346,8 +366,7 @@ namespace ModernFlyouts
                 // because other triggers are always detected perfectly.
                 ProcessFlyoutTrigger(new()
                 {
-                    TriggerType = FlyoutTriggerType.Volume,
-                    IsExpired = true
+                    TriggerType = FlyoutTriggerType.Volume
                 });
             }
             else if (DefaultFlyout == DefaultFlyout.None)
@@ -360,10 +379,12 @@ namespace ModernFlyouts
             }
         }
 
-        internal void ProcessFlyoutTrigger(FlyoutTriggerData triggerData = null)
+        internal void ProcessFlyoutTrigger(FlyoutTriggerData triggerData)
         {
-            Debug.WriteLine("Rattled!");
-            triggerData ??= prevTriggerData ?? new();
+            // The keyboard hook, shell and native OSD may report the same press.
+            if (HasRecentTrigger(60) && prevTriggerData.TriggerType == triggerData.TriggerType
+                && triggerData.TriggerType is FlyoutTriggerType.Media or FlyoutTriggerType.Volume)
+                return;
 
             bool canHandle = false;
             FlyoutHelperBase flyoutHelper = null;
@@ -395,8 +416,6 @@ namespace ModernFlyouts
 
             OnScreenFlyoutWindow.StopCloseTimer();
 
-            NativeFlyoutHandler.Instance.VerifyNativeFlyoutCreated();
-
             if (helper.AlwaysHandleDefaultFlyout)
             {
                 NativeFlyoutHandler.Instance.HideNativeFlyout();
@@ -424,7 +443,11 @@ namespace ModernFlyouts
             {
                 OnScreenFlyoutWindow.IsOpen = false;
             }
-            if (defaultFlyout != DefaultFlyout.WindowsDefault)
+            if (defaultFlyout == DefaultFlyout.WindowsDefault)
+            {
+                NativeFlyoutHandler.Instance.ShowNativeFlyout();
+            }
+            else
             {
                 NativeFlyoutHandler.Instance.HideNativeFlyout();
             }

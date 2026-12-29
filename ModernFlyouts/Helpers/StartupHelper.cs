@@ -16,7 +16,7 @@ namespace ModernFlyouts.Helpers
 
                 return startupTask.State == StartupTaskState.Enabled;
             }
-            catch { return true; }
+            catch { return false; }
         }
 
         public static async void SetRunAtStartupEnabled(bool value)

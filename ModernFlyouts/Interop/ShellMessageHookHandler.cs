@@ -52,7 +52,8 @@ namespace ModernFlyouts.Interop
                 }
                 else if (wParam == (IntPtr)12)
                 {
-                    switch ((long)lParam)
+                    // Ignore the device and modifier flags in WM_APPCOMMAND.
+                    switch (lParam.ToInt64() & 0x0FFF0000)
                     {
                         case (long)HookMessageEnum.HOOK_MEDIA_NEXT:
                         case (long)HookMessageEnum.HOOK_MEDIA_PREVIOUS:

@@ -15,7 +15,7 @@ namespace ModernFlyouts
 
         public static void CreateJumpList()
         {
-            AppPath = Path.Combine(Directory.GetCurrentDirectory(), $"{Program.AppHostName}.exe");
+            AppPath = Path.Combine(System.AppContext.BaseDirectory, $"{Program.AppHostName}.exe");
 
             JumpList jumpList = new();
             JumpTask settingsTask = new()

@@ -4,7 +4,10 @@ using ModernFlyouts.UI;
 using ModernFlyouts.UI.Media;
 using ModernWpf;
 using System;
+using System.Collections.Generic;
+using System.IO;
 using System.Runtime.CompilerServices;
+using System.Text.Json;
 using System.Threading.Tasks;
 using System.Windows;
 using System.Windows.Controls;
@@ -14,53 +17,87 @@ namespace ModernFlyouts.Helpers
 {
     public class AppDataHelper
     {
+        // Unpackaged builds have no ApplicationData.Current. Keep them separate
+        // from the Store installation and from the working directory.
+        private static readonly string SettingsFile = Path.Combine(
+            Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),
+            "Komorebi-Luna", "ModernFlyouts", "settings.json");
+        private static readonly ApplicationData PackageData = GetPackageData();
+        public static bool IsPackaged => PackageData != null;
+        private static readonly Dictionary<string, string> LocalValues = ReadLocalValues();
+
+        private static ApplicationData GetPackageData()
+        {
+            try { return ApplicationData.Current; }
+            catch (InvalidOperationException) { return null; }
+            catch (System.Runtime.InteropServices.COMException) { return null; }
+        }
+
+        private static Dictionary<string, string> ReadLocalValues()
+        {
+            if (PackageData == null && File.Exists(SettingsFile))
+            {
+                try
+                {
+                    return JsonSerializer.Deserialize<Dictionary<string, string>>(File.ReadAllText(SettingsFile)) ?? new();
+                }
+                catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or JsonException) { }
+            }
+            return new();
+        }
+
         #region Methods
 
         internal static T GetValue<T>(T defaultValue, [CallerMemberName] string propertyName = "")
         {
             try
             {
-                if (ApplicationData.Current.LocalSettings.Values.ContainsKey(propertyName))
+                string value;
+                if (PackageData != null)
                 {
-                    string value = ApplicationData.Current.LocalSettings.Values[propertyName].ToString() ?? string.Empty;
-
-                    if (!string.IsNullOrEmpty(value))
+                    PackageData.LocalSettings.Values.TryGetValue(propertyName, out var stored);
+                    value = stored?.ToString();
+                }
+                else
+                {
+                    LocalValues.TryGetValue(propertyName, out value);
+                }
+                if (!string.IsNullOrEmpty(value))
+                {
+                    if (typeof(T) == typeof(string))
                     {
-                        if (typeof(T) == typeof(string))
+                        return (T)(object)value;
+                    }
+                    else if (typeof(T) == typeof(bool))
+                    {
+                        if (bool.TryParse(value, out bool result))
                         {
-                            return (T)(object)value;
+                            return (T)(object)result;
                         }
-                        else if (typeof(T) == typeof(bool))
+                    }
+                    else if (typeof(T) == typeof(int))
+                    {
+                        if (int.TryParse(value, out int result))
                         {
-                            if (bool.TryParse(value, out bool result))
-                            {
-                                return (T)(object)result;
-                            }
+                            return (T)(object)result;
                         }
-                        else if (typeof(T) == typeof(int))
+                    }
+                    else if (typeof(T) == typeof(double))
+                    {
+                        if (double.TryParse(value, out double result))
                         {
-                            if (int.TryParse(value, out int result))
-                            {
-                                return (T)(object)result;
-                            }
+                            return (T)(object)result;
                         }
-                        else if (typeof(T) == typeof(double))
+                    }
+                    else if (typeof(T).IsEnum)
+                    {
+                        return (T)Enum.Parse(typeof(T), value);
+                    }
+                    else if (typeof(T) == typeof(BindablePoint))
+                    {
+                        if (BindablePoint.TryParse(value, out BindablePoint result))
                         {
-                            if (double.TryParse(value, out double result))
-                            {
-                                return (T)(object)result;
-                            }
-                        }
-                        else if (typeof(T).IsEnum)
-                        {
-                            return (T)Enum.Parse(typeof(T), value);
-                        }
-                        else if (typeof(T) == typeof(BindablePoint))
-                        {
-                            if (BindablePoint.TryParse(value, out BindablePoint result))
-                            {
-                                return (T)(object)result;
-                            }
+                            return (T)(object)result;
                         }
                     }
                 }
@@ -74,7 +111,7 @@ namespace ModernFlyouts.Helpers
         {
             try
             {
-                ApplicationData.Current.LocalSettings.Values[propertyName] = value.ToString();
+                SavePropertyValue(value.ToString(), propertyName);
             }
             catch { }
         }
@@ -83,7 +120,13 @@ namespace ModernFlyouts.Helpers
         {
             try
             {
-                await ApplicationData.Current.ClearAsync();
+                if (PackageData != null)
+                    await PackageData.ClearAsync();
+                else
+                {
+                    LocalValues.Clear();
+                    File.Delete(SettingsFile);
+                }
             }
             catch { }
         }
@@ -92,7 +135,19 @@ namespace ModernFlyouts.Helpers
         {
             try
             {
-                ApplicationData.Current.LocalSettings.Values[propertyName] = value;
+                if (PackageData != null)
+                {
+                    PackageData.LocalSettings.Values[propertyName] = value;
+                    return;
+                }
+
+                if (LocalValues.GetValueOrDefault(propertyName) == value)
+                    return;
+
+                LocalValues[propertyName] = value;
+                Directory.CreateDirectory(Path.GetDirectoryName(SettingsFile));
+                File.WriteAllText(SettingsFile + ".tmp", JsonSerializer.Serialize(LocalValues));
+                File.Move(SettingsFile + ".tmp", SettingsFile, true);
             }
             catch { }
         }
@@ -200,6 +255,12 @@ namespace ModernFlyouts.Helpers
         #region Module Specific
 
         #region Audio module related
+
+        public static bool UseClassicLayout
+        {
+            get => GetValue(Core.Interop.NativeFlyoutHandler.UsesXamlFlyout);
+            set => SetValue(value);
+        }
 
         public static bool ShowGSMTCInVolumeFlyout
         {

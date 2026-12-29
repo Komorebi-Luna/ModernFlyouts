@@ -14,6 +14,6 @@
 
         public object Data { get; set; }
 
-        public bool IsExpired;
+        public long Timestamp { get; } = System.Environment.TickCount64;
     }
 }
