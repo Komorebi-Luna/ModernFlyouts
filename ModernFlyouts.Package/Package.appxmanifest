@@ -6,12 +6,13 @@
   xmlns:rescap="http://schemas.microsoft.com/appx/manifest/foundation/windows10/restrictedcapabilities"
   xmlns:uap5="http://schemas.microsoft.com/appx/manifest/uap/windows10/5"
   xmlns:uap7="http://schemas.microsoft.com/appx/manifest/uap/windows10/7"
-  IgnorableNamespaces="uap rescap">
+  xmlns:desktop="http://schemas.microsoft.com/appx/manifest/desktop/windows10"
+  IgnorableNamespaces="uap uap5 uap7 rescap desktop">
 
   <Identity
     Name="KomorebiLuna.ModernFlyouts"
     Publisher="CN=Komorebi-Luna"
-    Version="0.10.6.0" />
+    Version="0.10.7.0" />
 
   <Properties>
     <DisplayName>ms-resource:Resources/PackageDisplayName</DisplayName>
@@ -20,7 +21,7 @@
   </Properties>
 
   <Dependencies>
-    <TargetDeviceFamily Name="Windows.Desktop" MinVersion="10.0.17763.0" MaxVersionTested="10.0.19041.0" />
+    <TargetDeviceFamily Name="Windows.Desktop" MinVersion="10.0.17134.0" MaxVersionTested="10.0.19041.0" />
   </Dependencies>
 
   <Resources>
@@ -57,8 +58,8 @@
 
   <Applications>
     <Application Id="App"
-      Executable="$targetnametoken$.exe"
-      EntryPoint="Windows.FullTrustApplication">
+      Executable="ModernFlyouts.Manager.exe"
+      EntryPoint="ModernFlyouts.Manager.App">
       <uap:VisualElements
         DisplayName="ms-resource:Resources/ApplicationDisplayName"
         Description="ms-resource:Resources/ApplicationDescription"
@@ -76,6 +77,18 @@
         <uap:SplashScreen Image="Images\SplashScreen.png" />
       </uap:VisualElements>
       <Extensions>
+        <desktop:Extension Category="windows.fullTrustProcess" Executable="ModernFlyouts.exe">
+          <desktop:FullTrustProcess>
+            <desktop:ParameterGroup GroupId="Start" Parameters="/start" />
+            <desktop:ParameterGroup GroupId="Windows10" Parameters="/win10" />
+            <desktop:ParameterGroup GroupId="Windows11" Parameters="/win11" />
+            <desktop:ParameterGroup GroupId="ModernFlyouts" Parameters="/modern" />
+            <desktop:ParameterGroup GroupId="WindowsDefault" Parameters="/system" />
+            <desktop:ParameterGroup GroupId="None" Parameters="/none" />
+            <desktop:ParameterGroup GroupId="Settings" Parameters="/settings" />
+            <desktop:ParameterGroup GroupId="Exit" Parameters="/exit-safe" />
+          </desktop:FullTrustProcess>
+        </desktop:Extension>
         <uap5:Extension
             Category="windows.startupTask"
             Executable="ModernFlyouts.exe"

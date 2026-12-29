@@ -1,14 +1,14 @@
 <?xml version="1.0" encoding="utf-8"?>
 <AppInstaller
-	Uri="https://github.com/Komorebi-Luna/ModernFlyouts/releases/download/v0.10.0-beta.6/ModernFlyouts.appinstaller"
-	Version="0.10.6.0"
+	Uri="https://github.com/Komorebi-Luna/ModernFlyouts/releases/download/v0.10.0-beta.7/ModernFlyouts.appinstaller"
+	Version="0.10.7.0"
 	xmlns="http://schemas.microsoft.com/appx/appinstaller/2018">
 
-	<MainBundle
+	<MainPackage ProcessorArchitecture="x64"
 		Name="KomorebiLuna.ModernFlyouts"
 		Publisher="CN=Komorebi-Luna"
-		Version="0.10.6.0"
-		Uri="https://github.com/Komorebi-Luna/ModernFlyouts/releases/download/v0.10.0-beta.6/ModernFlyouts-0.10.0-beta.6-x64.msix" />
+		Version="0.10.7.0"
+		Uri="https://github.com/Komorebi-Luna/ModernFlyouts/releases/download/v0.10.0-beta.7/ModernFlyouts-0.10.0-beta.7-x64.msix" />
 
 	<UpdateSettings>
 		<OnLaunch HoursBetweenUpdateChecks="1" ShowPrompt="false"/>

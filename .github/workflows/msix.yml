@@ -30,6 +30,10 @@ jobs:
 
       - uses: microsoft/setup-msbuild@v2
 
+      - name: Build native UWP manager (x64)
+        shell: cmd
+        run: scripts\Build-Manager.cmd
+
       - name: Create self-signed code signing certificate
         shell: pwsh
         run: |
@@ -71,7 +75,9 @@ jobs:
         run: |
           $ErrorActionPreference = 'Stop'
           $version = ([xml](Get-Content -Raw Directory.Build.props)).Project.PropertyGroup.Version
-          $built = Get-ChildItem -Path artifacts/msix -Recurse -Filter '*.msix' | Select-Object -First 1
+          $built = Get-ChildItem -Path artifacts/msix -Recurse -File | Where-Object {
+            $_.Extension -in '.msix', '.appx' -and $_.Name -like '*ModernFlyouts*'
+          } | Select-Object -First 1
           if (-not $built) { throw 'No .msix package was produced.' }
           $msix = "artifacts/ModernFlyouts-$version-x64.msix"
           $cer = "artifacts/ModernFlyouts-$version-selfsigned.cer"
@@ -110,6 +116,14 @@ jobs:
           $id = $manifest.Package.Identity
           "Package: Name=$($id.Name) Publisher=$($id.Publisher) Version=$($id.Version) Arch=$($id.ProcessorArchitecture)"
           if ($id.Publisher -ne $env:CERT_SUBJECT) { throw "Manifest publisher $($id.Publisher) does not match certificate subject $env:CERT_SUBJECT" }
+          if ($manifest.Package.Applications.Application.EntryPoint -ne 'ModernFlyouts.Manager.App') { throw 'Missing UWP entry point' }
+          if ($manifest.Package.Dependencies.TargetDeviceFamily.MinVersion -ne '10.0.17134.0') { throw 'Incorrect minimum version' }
+          $files = [IO.Compression.ZipFile]::OpenRead((Resolve-Path $env:MSIX))
+          try {
+            foreach ($item in 'ModernFlyouts.Manager.exe','ModernFlyouts.exe','ModernFlyouts.dll','coreclr.dll') {
+              if (!$files.GetEntry($item)) { throw "Missing $item" }
+            }
+          } finally { $files.Dispose() }
 
       - name: Upload workflow artifacts
         uses: actions/upload-artifact@v4
@@ -122,14 +136,18 @@ jobs:
           if-no-files-found: error
 
       - name: Upload to GitHub Release
-        if: github.ref_type == 'tag' || inputs.publish == true
+        if: github.ref_type == 'tag' && (github.event_name == 'push' || inputs.publish == true)
         shell: pwsh
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
           $ErrorActionPreference = 'Stop'
           $tag = $env:GITHUB_REF_NAME
-          gh release view $tag *> $null
+          for ($i = 0; $i -lt 24; $i++) {
+            gh release view $tag *> $null
+            if ($LASTEXITCODE -eq 0) { break }
+            Start-Sleep -Seconds 5
+          }
           if ($LASTEXITCODE -ne 0) { throw "Release $tag does not exist yet. Publish the ZIP release first." }
           gh release upload $tag $env:MSIX "$env:MSIX.sha256" $env:CER --clobber
           if ($LASTEXITCODE -ne 0) { throw "Uploading MSIX assets to $tag failed." }
