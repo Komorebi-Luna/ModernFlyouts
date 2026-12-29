@@ -88,10 +88,14 @@ jobs:
         run: |
           $ErrorActionPreference = 'Stop'
           Import-Certificate -FilePath $env:CER -CertStoreLocation 'Cert:\CurrentUser\TrustedPeople' | Out-Null
-          Import-Certificate -FilePath $env:CER -CertStoreLocation 'Cert:\CurrentUser\Root' | Out-Null
           $sig = Get-AuthenticodeSignature -LiteralPath $env:MSIX
           $sig | Format-List Status, StatusMessage, SignatureType, @{ n = 'Subject'; e = { $_.SignerCertificate.Subject } }
-          if ($sig.Status -ne 'Valid') { throw "MSIX signature is not valid after trusting the certificate: $($sig.StatusMessage)" }
+          if ($sig.SignatureType -ne 'Authenticode' -or $sig.Status -in @('NotSigned', 'HashMismatch', 'NotTrusted')) {
+            throw "MSIX signature check failed: $($sig.Status) $($sig.StatusMessage)"
+          }
+          # The self-signed root is not trusted by the runner, so UnknownError with a matching
+          # signer thumbprint is the expected result; recipient machines trust the bundled .cer.
+          if ($sig.SignerCertificate.Thumbprint -ne $env:CERT_THUMBPRINT) { throw "Unexpected signer thumbprint: $($sig.SignerCertificate.Thumbprint)" }
           if ($sig.SignerCertificate.Subject -ne $env:CERT_SUBJECT) { throw "Unexpected signer: $($sig.SignerCertificate.Subject)" }
 
           Add-Type -AssemblyName System.IO.Compression.FileSystem

@@ -1,6 +1,6 @@
 # ModernFlyouts 经典音量和音乐控件
 
-这是 [Komorebi-Luna 维护的社区分支](https://github.com/Komorebi-Luna/ModernFlyouts)，基于 [ModernFlyouts](https://github.com/ModernFlyouts-Community/ModernFlyouts)。微软商店提供的是上游版本。
+这是 [Komorebi-Luna 维护的社区分支](https://github.com/Komorebi-Luna/ModernFlyouts)，基于 [ModernFlyouts](https://github.com/ModernFlyouts-Community/ModernFlyouts)。微软商店提供的是上游版本。除本文的免安装 ZIP 外，发布页还提供需要先信任自签名证书的 [MSIX 安装包](MSIX.md)。
 
 ## 运行与恢复
 

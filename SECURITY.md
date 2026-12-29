@@ -14,7 +14,7 @@ https://github.com/Komorebi-Luna/ModernFlyouts/security/advisories/new
 
 ## 关于本分支的安装包
 
-- 本分支提供的是**未签名**的免安装 ZIP，只通过本仓库的 [GitHub Releases](https://github.com/Komorebi-Luna/ModernFlyouts/releases) 发布。从其他网盘、下载站或他人转发的压缩包获取时请自行判断风险；发现仿冒分发也欢迎通过上面的渠道告知。
+- 本分支只通过本仓库的 [GitHub Releases](https://github.com/Komorebi-Luna/ModernFlyouts/releases) 发布：免安装 ZIP **未签名**；MSIX 使用自签名证书（发布者 `CN=Komorebi-Luna`），需要先信任随包附带的 `.cer` 才能安装。除 Releases 外的网盘、下载站或他人转发的文件请自行判断风险；发现仿冒分发也欢迎通过上面的渠道告知。
 - 每个发布版本都附带 `.sha256` 校验文件，下载后请先核对（PowerShell）：
 
   ```powershell
@@ -26,4 +26,4 @@ https://github.com/Komorebi-Luna/ModernFlyouts/security/advisories/new
 
 ## English
 
-Only the latest release is supported. Report vulnerabilities privately through [GitHub Security Advisories](https://github.com/Komorebi-Luna/ModernFlyouts/security/advisories/new), not in a public issue. Builds for this fork are unsigned portable ZIPs distributed only through this repository's Releases page; verify the published SHA-256 checksum before running them. The app requires no administrator rights and does not modify Windows system files.
+Only the latest release is supported. Report vulnerabilities privately through [GitHub Security Advisories](https://github.com/Komorebi-Luna/ModernFlyouts/security/advisories/new), not in a public issue. Builds for this fork are distributed only through this repository's Releases page: the portable ZIP is unsigned and the MSIX is signed with a self-signed certificate (`CN=Komorebi-Luna`) whose `.cer` must be trusted before installing. Verify the published SHA-256 checksums before running them. The app requires no administrator rights and does not modify Windows system files.

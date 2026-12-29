@@ -14,6 +14,7 @@ Based on [upstream beta.5](https://github.com/ModernFlyouts-Community/ModernFlyo
 - 免安装版独立保存设置，修正跳转列表路径，隐藏依赖安装包的开机启动开关。移除上游 App Center 初始化和相关发布依赖、未使用的商店 SDK 及重复的 MVVM 包引用。更新隐私说明和分支链接。
 - 「关于」显示完整预发布版本号，文件版本为 `0.10.0.6`，MSIX 清单版本为 `0.10.6.0` 并声明媒体控制能力。新增自包含 x64 ZIP 构建脚本、校验文件生成、实测截图和无声测试播放器。
 - 补全开源合规材料：新增 `DISCLAIMER.md`（非官方分支、按现状提供、下载完整性说明），`NOTICE.md` 增加随包分发的第三方 NuGet 组件清单，`SECURITY.md` 与贡献指南补充分支说明，免安装压缩包内一并附带上述许可、第三方声明与免责声明文件。
+- 新增自签名 x64 MSIX 安装包：包标识改为 `KomorebiLuna.ModernFlyouts`、发布者 `CN=Komorebi-Luna`、显示名 `ModernFlyouts Classic`；GitHub Actions 自动构建、签名、校验并随 Release 上传 `.msix`、`.cer` 与校验文件，安装步骤见 `docs/MSIX.md`。
 
 ### English summary
 

@@ -26,7 +26,7 @@
 
 ## 4. 下载与完整性
 
-- 本分支发布的免安装 ZIP **未做代码签名**，Windows SmartScreen 可能给出提示。
+- 本分支发布的**免安装 ZIP 未做代码签名**，Windows SmartScreen 可能给出提示；**MSIX 使用自签名证书**（发布者 `CN=Komorebi-Luna`，每次构建重新生成），安装前必须先信任随包附带的 `.cer`。自签名只说明安装包由本仓库的构建流程生成，不代表任何第三方的认可。
 - 官方发布渠道只有本仓库的 [GitHub Releases](https://github.com/Komorebi-Luna/ModernFlyouts/releases)。每个版本附带 `.sha256` 校验文件，下载后请先核对；从网盘、下载站、论坛或他人转发获取的副本可能被修改或捆绑其他内容，本分支对此不承担责任。
 - 发现仿冒分发或安全问题，请按 [SECURITY.md](SECURITY.md) 私密反馈。
 
@@ -45,4 +45,4 @@
 
 This repository is an unofficial community fork of [ModernFlyouts](https://github.com/ModernFlyouts-Community/ModernFlyouts). It is **not affiliated with, sponsored by, or endorsed by** the upstream ModernFlyouts-Community project or Microsoft Corporation. "ModernFlyouts" and its logo come from the upstream MIT-licensed project and are kept to describe the origin; Windows and Microsoft are trademarks of Microsoft Corporation.
 
-The software is provided **"AS IS"**, without warranty of any kind, express or implied, under the [MIT License](LICENSE). You use it at your own risk. Builds are unsigned and distributed only through this repository's GitHub Releases; verify the published SHA-256 checksum before running them. Third-party notices are listed in [NOTICE.md](NOTICE.md).
+The software is provided **"AS IS"**, without warranty of any kind, express or implied, under the [MIT License](LICENSE). You use it at your own risk. The portable ZIP is unsigned; the MSIX is signed with a self-signed certificate (`CN=Komorebi-Luna`) that must be trusted before installing. Both are distributed only through this repository's GitHub Releases; verify the published SHA-256 checksums before running them. Third-party notices are listed in [NOTICE.md](NOTICE.md).
