@@ -12,7 +12,7 @@
   <Identity
     Name="KomorebiLuna.ModernFlyouts"
     Publisher="CN=Komorebi-Luna"
-    Version="0.10.7.0" />
+    Version="0.10.8.0" />
 
   <Properties>
     <DisplayName>ms-resource:Resources/PackageDisplayName</DisplayName>

@@ -1,5 +1,39 @@
 # Release Notes
 
+## v0.10.0-beta.8 · 2026-12-29 · UWP 启动修复 / Startup hotfix
+
+- 修复 beta.7 从开始菜单打开时停在蓝色启动画面、窗口重复出现后退出的问题。在 Windows 11 23H2 上复现的首个 WinRT 异常为 RPC_E_WRONG_THREAD（0x8001010E）。将 UWP 进程入口改为多线程单元，由 XAML 框架创建界面线程。
+- 管理页初始化遇到 WinRT 错误时显示错误码和说明。进程入口若在 XAML 启动前失败，返回原始 HRESULT 以便诊断。
+- 保持包标识、五种样式、最低目标和桌面浮层不变。x64 MSIX 版本为 0.10.8.0。升级请使用与本次构建配套的证书。
+- Fixed the beta.7 launch failure by starting the UWP bootstrap thread in an MTA. XAML owns the UI thread. Initialization errors now preserve the HRESULT for diagnosis.
+
+## v0.10.0-beta.7 · 2026-12-29 · 测试构建 / Test build
+
+### 安装与管理
+
+- x64 自签名 MSIX 现在以 UWP 管理界面为入口，启动同一包内的桌面进程来处理全局按键和浮层。可在管理界面切换样式、打开详细设置或退出浮层。免安装版仍可直接运行桌面程序。
+- 保留包标识 `KomorebiLuna.ModernFlyouts` 和发布者 `CN=Komorebi-Luna`。清单版本为 `0.10.7.0`，文件版本为 `0.10.0.7`。每次构建生成独立的自签名证书，请核对本次证书指纹，勿沿用旧证书。
+- 改用 Windows SDK 直接生成资源索引、打包和签名，避免桌面打包工具覆盖 UWP 入口。运行时随包提供，移除旧宿主带来的外部 VC 运行库包依赖和单文件启动解压步骤。构建流程检查入口、最低版本、签名者和关键运行文件。
+
+### 样式与兼容性
+
+- 将音频模块的经典布局开关合入“常规 → 默认浮出控件”。提供 Windows 默认、Windows 10 样式（左上角）、Windows 11 样式（底部居中）、ModernFlyouts 和无。升级时读取旧开关，预设不会覆盖自定义布局的位置。
+- Windows 11 样式使用圆角横向音量条和紧凑媒体卡片。保留 Windows 10 样式的竖向音量条，以及 ModernFlyouts 的多会话布局和进度条。
+- 最低目标调整到 Windows 10 1803（17134）。1809 起按系统能力选择 GSMTC，1803 保留旧媒体路径。Windows 11 22H2 起单独匹配新版系统浮层。旧系统也可以使用音量键和媒体键补充触发。
+- 针对 Windows 10 启动问题，普通桌面窗口改用标准创建接口。增加包身份检查、可选硬件和系统通知容错、语言配置回退、键盘钩子句柄修正和命令转发等待。未处理异常会在本机记录版本、异常类型、错误代码和调用栈，供后续排查。
+
+### 验证与限制
+
+Windows 11 23H2 x64 已验证桌面版五项切换、两种音频布局、播放控制、会话退出和无媒体时的音量条。Windows Server 2022 和 2025 的 CI 已通过桌面版启动及命令切换检查。签名包通过构建和清单校验，尚未实机验证 UWP 安装及启动。Windows 10 1803、22H2 和 Windows 11 24H2 的实机兼容性仍需确认。旧版系统可能需要支持 MSIX 的应用安装程序。
+
+### English summary
+
+- Added a UWP manager and a desktop flyout companion in one self-signed x64 package. The portable build retains its desktop settings window.
+- Added named Windows 10 and Windows 11 audio presets alongside Windows default, ModernFlyouts and None. Preserved custom placement and migrated the previous classic switch.
+- Lowered the target to build 17134, separated media API availability from shell detection, and hardened desktop startup. Builds check package contents and desktop startup on two Windows Server versions. Device testing on older Windows releases and end-to-end UWP activation remain pending.
+
+---
+
 ## v0.10.0-beta.6 · 2026-12-29 · Komorebi-Luna fork
 
 Based on [upstream beta.5](https://github.com/ModernFlyouts-Community/ModernFlyouts/tree/v0.10.0-beta.5) plus [the Polish translation update](https://github.com/ModernFlyouts-Community/ModernFlyouts/commit/ecf5708). [使用说明 / Portable guide](Portable.md) · [Test procedure](ClassicAudioTesting.md)

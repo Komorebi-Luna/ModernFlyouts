@@ -2,7 +2,7 @@
   <PropertyGroup>
     <Authors>ModernFlyouts Community</Authors>
     <LangVersion>latest</LangVersion>
-    <Version>0.10.0-beta.7</Version>
-    <FileVersion>0.10.0.7</FileVersion>
+    <Version>0.10.0-beta.8</Version>
+    <FileVersion>0.10.0.8</FileVersion>
   </PropertyGroup>
 </Project>

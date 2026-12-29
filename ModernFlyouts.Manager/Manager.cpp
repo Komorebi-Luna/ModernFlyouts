@@ -81,6 +81,26 @@ struct App : ApplicationT<App>
     {
         if (args.PrelaunchActivated()) return;
         auto window = Window::Current();
+        try
+        {
+            ShowManager(window);
+        }
+        catch (hresult_error const& error)
+        {
+            // Keep a diagnostic visible even if the manager's markup or settings fail.
+            TextBlock message;
+            message.Margin({ 24, 24, 24, 24 });
+            message.TextWrapping(TextWrapping::Wrap);
+            wchar_t code[16]{};
+            swprintf_s(code, L"0x%08X", static_cast<unsigned>(error.code().value));
+            message.Text(hstring(L"ModernFlyouts · ") + code + L"\n" + error.message());
+            window.Content(message);
+            window.Activate();
+        }
+    }
+
+    void ShowManager(Window const& window)
+    {
         if (!window.Content())
         {
             using namespace Windows::UI::ViewManagement;
@@ -149,7 +169,16 @@ struct App : ApplicationT<App>
 
 int __stdcall wWinMain(HINSTANCE, HINSTANCE, PWSTR, int)
 {
-    init_apartment(apartment_type::single_threaded);
-    Application::Start([](auto const&) { make<App>(); });
-    return 0;
+    // UWP starts in an MTA. XAML creates its own UI apartment and calls the
+    // initialization callback there. A desktop STA here fails with RPC_E_WRONG_THREAD.
+    try
+    {
+        init_apartment(apartment_type::multi_threaded);
+        Application::Start([](auto const&) { make<App>(); });
+        return 0;
+    }
+    catch (hresult_error const& error)
+    {
+        return error.code().value;
+    }
 }
