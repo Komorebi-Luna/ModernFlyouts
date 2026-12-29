@@ -61,6 +61,7 @@ jobs:
             /p:PackageCertificatePassword="$env:CERT_PASSWORD" `
             /p:PackageCertificateThumbprint="$env:CERT_THUMBPRINT" `
             /p:AppxPackageSigningTimestampDigestAlgorithm=SHA256 `
+            /p:PublishReadyToRun=false `
             /p:AppxSymbolPackageEnabled=false /p:GenerateTestArtifacts=false
           if ($LASTEXITCODE -ne 0) { throw "MSBuild failed with exit code $LASTEXITCODE" }
           Get-ChildItem -Recurse -File artifacts/msix | Select-Object FullName, Length | Format-Table -AutoSize
