@@ -19,7 +19,6 @@ jobs:
     runs-on: windows-2022
     env:
       CERT_SUBJECT: CN=Komorebi-Luna
-      CERT_PASSWORD: ModernFlyouts
 
     steps:
       - uses: actions/checkout@v4
@@ -27,8 +26,6 @@ jobs:
       - uses: actions/setup-dotnet@v4
         with:
           dotnet-version: 9.0.x
-
-      - uses: microsoft/setup-msbuild@v2
 
       - name: Build native UWP manager (x64)
         shell: cmd
@@ -43,32 +40,17 @@ jobs:
             -CertStoreLocation 'Cert:\CurrentUser\My' `
             -TextExtension @('2.5.29.37={text}1.3.6.1.5.5.7.3.3', '2.5.29.19={text}') `
             -NotAfter (Get-Date).AddYears(2)
-          $pwd = ConvertTo-SecureString -String $env:CERT_PASSWORD -Force -AsPlainText
-          $pfx = Join-Path $env:RUNNER_TEMP 'ModernFlyouts-selfsigned.pfx'
-          Export-PfxCertificate -Cert $cert -FilePath $pfx -Password $pwd | Out-Null
           New-Item -ItemType Directory -Force -Path artifacts | Out-Null
           Export-Certificate -Cert $cert -FilePath 'artifacts/ModernFlyouts-selfsigned.cer' | Out-Null
-          "PFX=$pfx" | Out-File -FilePath $env:GITHUB_ENV -Append
           "CERT_THUMBPRINT=$($cert.Thumbprint)" | Out-File -FilePath $env:GITHUB_ENV -Append
 
       - name: Build signed MSIX (x64)
         shell: pwsh
         run: |
           $ErrorActionPreference = 'Stop'
-          $out = Join-Path $PWD 'artifacts/msix'
-          New-Item -ItemType Directory -Force -Path $out | Out-Null
-          msbuild ModernFlyouts.Package/ModernFlyouts.Package.wapproj /restore /m `
-            /p:Configuration=Release /p:Platform=x64 /p:AppxBundle=Never `
-            /p:AppxPackageDir="$out\" /p:UapAppxPackageBuildMode=SideloadOnly `
-            /p:AppxPackageSigningEnabled=true `
-            /p:PackageCertificateKeyFile="$env:PFX" `
-            /p:PackageCertificatePassword="$env:CERT_PASSWORD" `
-            /p:PackageCertificateThumbprint="$env:CERT_THUMBPRINT" `
-            /p:AppxPackageSigningTimestampDigestAlgorithm=SHA256 `
-            /p:PublishReadyToRun=false `
-            /p:AppxSymbolPackageEnabled=false /p:GenerateTestArtifacts=false
-          if ($LASTEXITCODE -ne 0) { throw "MSBuild failed with exit code $LASTEXITCODE" }
-          Get-ChildItem -Recurse -File artifacts/msix | Select-Object FullName, Length | Format-Table -AutoSize
+          # WAP rewrites the primary entry point to Windows.FullTrustApplication.
+          # Package the UWP entry point directly with the Windows SDK instead.
+          ./scripts/Package-Uwp.ps1 -Thumbprint $env:CERT_THUMBPRINT
 
       - name: Collect and checksum MSIX artifacts
         shell: pwsh
@@ -113,6 +95,7 @@ jobs:
             try { [xml]$manifest = $reader.ReadToEnd() } finally { $reader.Dispose() }
           }
           finally { $zip.Dispose() }
+          $manifest.Package.Applications.OuterXml
           $id = $manifest.Package.Identity
           "Package: Name=$($id.Name) Publisher=$($id.Publisher) Version=$($id.Version) Arch=$($id.ProcessorArchitecture)"
           if ($id.Publisher -ne $env:CERT_SUBJECT) { throw "Manifest publisher $($id.Publisher) does not match certificate subject $env:CERT_SUBJECT" }

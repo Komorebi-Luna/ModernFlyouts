@@ -11,7 +11,11 @@ permissions:
 
 jobs:
   build:
-    runs-on: windows-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [windows-2022, windows-2025]
+    runs-on: ${{ matrix.os }}
     steps:
       - uses: actions/checkout@v4
 
@@ -23,7 +27,7 @@ jobs:
         run: >
           dotnet publish ModernFlyouts/ModernFlyouts.csproj
           -c Release -r win-x64 -p:Platform=x64 -p:RuntimeIdentifiers=win-x64
-          -p:DebugType=None --self-contained true -o ci-out
+          -p:DebugType=None -warnaserror:CA1416 --self-contained true -o ci-out
 
       - name: Check output
         shell: pwsh
@@ -31,3 +35,4 @@ jobs:
           if (-not (Test-Path -LiteralPath 'ci-out/ModernFlyouts.exe')) {
             throw 'ModernFlyouts.exe was not produced.'
           }
+          ./scripts/Test-Startup.ps1 -Executable ci-out/ModernFlyouts.exe
