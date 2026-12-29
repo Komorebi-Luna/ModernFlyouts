@@ -66,45 +66,51 @@ namespace ModernFlyouts.AppLifecycle
 
         public static void ProcessCommandLineArgs(IList<string> args, bool isFirstInstance = true)
         {
-            // FullTrustProcessLauncher may include activation arguments of its own.
-            var command = args.FirstOrDefault(a => a.StartsWith("/", StringComparison.Ordinal))?.ToLowerInvariant();
-            switch (command)
+            // Windows may prepend "/InvokerPRAID: App" before the parameter group.
+            // Dispatch only the first recognized command, even after pipe forwarding.
+            foreach (var arg in args)
             {
-                case null:
-                    if (!isFirstInstance)
+                if (!arg.StartsWith("/", StringComparison.Ordinal))
+                    continue;
+
+                var command = arg.ToLowerInvariant();
+                switch (command)
+                {
+                    case "/start":
+                        return;
+                    case "/win10":
+                        Program.ApplyStyle(DefaultFlyout.Windows10);
+                        return;
+                    case "/win11":
+                        Program.ApplyStyle(DefaultFlyout.Windows11);
+                        return;
+                    case "/modern":
+                        Program.ApplyStyle(DefaultFlyout.ModernFlyouts);
+                        return;
+                    case "/system":
+                        Program.ApplyStyle(DefaultFlyout.WindowsDefault);
+                        return;
+                    case "/none":
+                        Program.ApplyStyle(DefaultFlyout.None);
+                        return;
+                    case JumpListHelper.arg_settings:
                         Program.RunCommand(RunCommandType.ShowSettings);
-                    break;
-                case "/start":
-                    break;
-                case "/win10":
-                    Program.ApplyStyle(DefaultFlyout.Windows10);
-                    break;
-                case "/win11":
-                    Program.ApplyStyle(DefaultFlyout.Windows11);
-                    break;
-                case "/modern":
-                    Program.ApplyStyle(DefaultFlyout.ModernFlyouts);
-                    break;
-                case "/system":
-                    Program.ApplyStyle(DefaultFlyout.WindowsDefault);
-                    break;
-                case "/none":
-                    Program.ApplyStyle(DefaultFlyout.None);
-                    break;
-                case JumpListHelper.arg_settings:
-                    Program.RunCommand(RunCommandType.ShowSettings);
-                    break;
-                case JumpListHelper.arg_restore:
-                case JumpListHelper.arg_exit:
-                    if (isFirstInstance)
-                        Environment.Exit(0);
-                    Program.RunCommand(command == JumpListHelper.arg_restore
-                        ? RunCommandType.RestoreDefault : RunCommandType.SafeExit);
-                    break;
-                case JumpListHelper.arg_appupdated:
-                    Program.RunCommand(RunCommandType.AppUpdated);
-                    break;
+                        return;
+                    case JumpListHelper.arg_restore:
+                    case JumpListHelper.arg_exit:
+                        if (isFirstInstance)
+                            Environment.Exit(0);
+                        Program.RunCommand(command == JumpListHelper.arg_restore
+                            ? RunCommandType.RestoreDefault : RunCommandType.SafeExit);
+                        return;
+                    case JumpListHelper.arg_appupdated:
+                        Program.RunCommand(RunCommandType.AppUpdated);
+                        return;
+                }
             }
+
+            if (!isFirstInstance && !args.Any(a => a.StartsWith("/", StringComparison.Ordinal)))
+                Program.RunCommand(RunCommandType.ShowSettings);
         }
 
         private static void SignalFirstInstance(string channelName, string[] args)
