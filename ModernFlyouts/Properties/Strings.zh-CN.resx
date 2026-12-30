@@ -159,7 +159,7 @@
     <value>取消固定顶栏</value>
   </data>
   <data name="Enums.DefaultFlyout.ModernFlyouts" xml:space="preserve">
-    <value>ModernFlyouts</value>
+    <value>ModernFlyouts（自定义布局）</value>
   </data>
   <data name="Enums.DefaultFlyout.None" xml:space="preserve">
     <value>无</value>
@@ -375,9 +375,9 @@
     <value>静音或取消静音</value>
   </data>
   <data name="Enums.DefaultFlyout.Windows10" xml:space="preserve">
-    <value>Windows 10 样式（左上角）</value>
+    <value>Windows 10 · Metro（左上角）</value>
   </data>
   <data name="Enums.DefaultFlyout.Windows11" xml:space="preserve">
-    <value>Windows 11 样式（底部居中）</value>
+    <value>Windows 11（Win11 使用系统，Win10 模拟底部居中）</value>
   </data>
 </root>

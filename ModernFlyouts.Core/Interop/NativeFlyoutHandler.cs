@@ -72,9 +72,19 @@ namespace ModernFlyouts.Core.Interop
 
             // On first use the XAML bridge need not exist until SHOW. Match the
             // actual event window and dispatch once, including on the first show.
-            if (eventType == EventObjectShow && TryMatchHost(window))
+            if (eventType != EventObjectShow) return;
+            // An island can finish creating its content after its host is shown.
+            if (GetWindowClassName(window) == ChildClass)
+                window = GetParentWindow(window);
+            if (window != IntPtr.Zero && TryMatchHost(window) && IsWindowVisible(window))
                 NativeFlyoutShown?.Invoke(this, EventArgs.Empty);
         }
+
+        [System.Runtime.InteropServices.DllImport("user32.dll", EntryPoint = "GetParent")]
+        private static extern IntPtr GetParentWindow(IntPtr window);
+
+        [System.Runtime.InteropServices.DllImport("user32.dll")]
+        private static extern bool IsWindowVisible(IntPtr window);
 
         private bool TryMatchHost(IntPtr window)
         {
@@ -82,11 +92,17 @@ namespace ModernFlyouts.Core.Interop
                 return false;
 
             GetWindowThreadProcessId(window, out int pid);
-            if (pid == 0 || pid != ShellProcessId || !GetWindowBand(window, out uint band)
-                || band != (uint)ZBandID.AboveLockUX)
-                return false;
+            if (pid == 0 || pid != ShellProcessId) return false;
+            try
+            {
+                if (!GetWindowBand(window, out uint band) || band != (uint)ZBandID.AboveLockUX)
+                    return false;
+            }
+            catch (EntryPointNotFoundException) { return false; }
 
             var child = FindWindowEx(window, IntPtr.Zero, ChildClass, ChildTitle);
+            if (child == IntPtr.Zero && UsesXamlFlyout)
+                child = FindWindowEx(window, IntPtr.Zero, ChildClass, null);
             if (child == IntPtr.Zero)
                 return false;
 
@@ -113,7 +129,7 @@ namespace ModernFlyouts.Core.Interop
         public void HideNativeFlyout()
         {
             VerifyNativeFlyoutCreated();
-            if (HWndHost == IntPtr.Zero)
+            if (HWndHost == IntPtr.Zero || !IsWindowVisible(HWndHost))
                 return;
 
             // Minimizing the XAML bridge can leave Windows' own OSD unusable on exit.

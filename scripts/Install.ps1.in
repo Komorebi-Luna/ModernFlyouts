@@ -1,0 +1,74 @@
+#requires -Version 5.1
+[CmdletBinding()]
+param(
+    [ValidateSet('auto','x86','x64','arm64','arm32')]
+    [string]$Architecture = 'auto',
+    [switch]$CheckOnly
+)
+$ErrorActionPreference = 'Stop'
+$baseName = '@BASE@'
+$pin = '@CERT@'
+$expected = @{
+    x86   = '@X86@'
+    x64   = '@X64@'
+    arm64 = '@ARM64@'
+    arm32 = '@ARM32@'
+}
+$build = [int](Get-ItemProperty 'HKLM:\SOFTWARE\Microsoft\Windows NT\CurrentVersion').CurrentBuildNumber
+if ($build -lt 17134) { throw '最低目标是 Windows 10 1803 (17134)。' }
+# Read the native architecture even under an emulated 32-bit PowerShell host.
+$native = (Get-ItemProperty 'HKLM:\SYSTEM\CurrentControlSet\Control\Session Manager\Environment').PROCESSOR_ARCHITECTURE
+if (!$native) { $native = $env:PROCESSOR_ARCHITEW6432 }
+if (!$native) { $native = $env:PROCESSOR_ARCHITECTURE }
+if ($Architecture -eq 'auto') {
+    $Architecture = switch ($native) {
+        'AMD64' { 'x64' }
+        'x86'   { 'x86' }
+        'ARM64' { if ($build -lt 17763) { 'x86' } else { 'arm64' } }
+        default { throw "当前系统不支持桌面浮层进程 ($native)。" }
+    }
+}
+if (!$CheckOnly) {
+    if ($Architecture -eq 'arm32' -and ($native -ne 'ARM64' -or $build -ge 26100)) {
+        throw '实验性 ARM32 入口要求支持 ARM32 UWP 和 x86 仿真的旧版 ARM64 Windows 桌面系统。'
+    }
+    if ($Architecture -eq 'arm64' -and $native -ne 'ARM64') { throw '此设备不是 ARM64。' }
+    if ($Architecture -eq 'x64' -and $native -ne 'AMD64') { throw '此设备请使用自动架构选择。' }
+}
+$cer = Join-Path $PSScriptRoot "$baseName.cer"
+$msix = Join-Path $PSScriptRoot "$baseName-$Architecture.msix"
+$cert = [Security.Cryptography.X509Certificates.X509Certificate2]::new($cer)
+if ($cert.Thumbprint -ne $pin -or $cert.Subject -ne 'CN=Komorebi-Luna' -or $cert.HasPrivateKey) { throw '证书不符，已停止。' }
+if ((Get-Date) -lt $cert.NotBefore -or (Get-Date) -gt $cert.NotAfter) { throw '请检查证书有效期与系统时间。' }
+if ((Get-FileHash -LiteralPath $msix -Algorithm SHA256).Hash -ne $expected[$Architecture]) { throw '安装包校验失败。请完整解压并核对来源。' }
+$sig = Get-AuthenticodeSignature -LiteralPath $msix
+if ($sig.SignerCertificate.Thumbprint -ne $pin -or $sig.Status -in 'NotSigned','HashMismatch') { throw '安装包签名者不符。' }
+Write-Host "$baseName  $Architecture  |  CN=Komorebi-Luna  |  $pin"
+if ($CheckOnly) { return }
+$installed = Get-AppxPackage -Name KomorebiLuna.ModernFlyouts
+if ($installed -and [version]$installed.Version -gt [version]'@VERSION@') { throw '已安装更新版本，已取消降级。' }
+if (!(Test-Path "Cert:\LocalMachine\TrustedPeople\$pin")) {
+    Write-Host '需要管理员确认以将上述公钥证书加入本地计算机的“受信任的人”。'
+    # Elevate only the pinned public certificate import. Never install the app as the UAC account.
+    $raw = [Convert]::ToBase64String($cert.RawData)
+    $import = @'
+$ErrorActionPreference = 'Stop'
+$cert = [Security.Cryptography.X509Certificates.X509Certificate2]::new([Convert]::FromBase64String('PUBLIC_CERT'))
+if ($cert.Thumbprint -ne 'PINNED_ID') { exit 2 }
+$store = [Security.Cryptography.X509Certificates.X509Store]::new('TrustedPeople','LocalMachine')
+$store.Open('ReadWrite')
+try { $store.Add($cert) } finally { $store.Close() }
+'@
+    $import = $import.Replace('PUBLIC_CERT',$raw).Replace('PINNED_ID',$pin)
+    $exe = "$env:SystemRoot\System32\WindowsPowerShell\v1.0\powershell.exe"
+    $process = Start-Process -FilePath $exe -Verb RunAs -WindowStyle Hidden -Wait -PassThru -ArgumentList ('-NoProfile -NonInteractive -Command "' + $import + '"')
+    if ($process.ExitCode -ne 0 -or !(Test-Path "Cert:\LocalMachine\TrustedPeople\$pin")) { throw '证书未导入，未执行安装。' }
+}
+$sig = Get-AuthenticodeSignature -LiteralPath $msix
+if ($sig.Status -ne 'Valid' -or $sig.SignerCertificate.Thumbprint -ne $pin) { throw "签名验证失败 $($sig.StatusMessage)" }
+if (!$installed -or [version]$installed.Version -ne [version]'@VERSION@') {
+    Add-AppxPackage -Path $msix -ForceApplicationShutdown
+}
+$pkg = Get-AppxPackage -Name KomorebiLuna.ModernFlyouts
+if (!$pkg -or $pkg.Status -ne 'Ok' -or [version]$pkg.Version -ne [version]'@VERSION@') { throw '安装未完成，请检查应用部署日志。' }
+Write-Host "安装成功。开始菜单 → ModernFlyouts Classic  $($pkg.Version)  $($pkg.Architecture)" -ForegroundColor Green

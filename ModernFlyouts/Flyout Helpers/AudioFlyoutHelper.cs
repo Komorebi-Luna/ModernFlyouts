@@ -30,7 +30,8 @@ namespace ModernFlyouts
         #region Properties
 
         public bool UseClassicLayout => FlyoutHandler.Instance.DefaultFlyout == DefaultFlyout.Windows10;
-        public bool UseCompactLayout => FlyoutHandler.Instance.DefaultFlyout == DefaultFlyout.Windows11;
+        public bool UseCompactLayout => FlyoutHandler.Instance.DefaultFlyout == DefaultFlyout.Windows11
+            && !OperatingSystem.IsWindowsVersionAtLeast(10, 0, 22000);
 
         internal void RefreshLayout()
         {
@@ -194,8 +195,46 @@ namespace ModernFlyouts
 
         private void Client_DefaultDeviceChanged(object sender, string e)
         {
-            MMDevice mmdevice = string.IsNullOrEmpty(e) ? null : enumerator.GetDevice(e);
-            UpdateDevice(mmdevice);
+            // Device callbacks run on a Core Audio worker. Never wait for WPF here.
+            Application.Current?.Dispatcher.InvokeAsync(RefreshDevice);
+        }
+
+        private void RefreshDevice()
+        {
+            try
+            {
+                UpdateDevice(enumerator?.HasDefaultAudioEndpoint(DataFlow.Render, Role.Multimedia) == true
+                    ? enumerator.GetDefaultAudioEndpoint(DataFlow.Render, Role.Multimedia) : null);
+            }
+            catch (System.Runtime.InteropServices.COMException) { UpdateDevice(null); }
+        }
+
+        internal bool TryAdjustEndpoint(Key key)
+        {
+            if (device == null) return false;
+            try
+            {
+                var endpoint = device.AudioEndpointVolume;
+                if (key == Key.VolumeMute)
+                    endpoint.Mute = !endpoint.Mute;
+                else if (key == Key.VolumeUp || key == Key.VolumeDown)
+                {
+                    float value = endpoint.MasterVolumeLevelScalar;
+                    float target = Math.Clamp(MathF.Round(value * 100) + (key == Key.VolumeUp ? 2 : -2), 0, 100);
+                    endpoint.MasterVolumeLevelScalar = target / 100f;
+                    // A successful write must never be followed by a second Windows step.
+                    try { if (key == Key.VolumeUp && target > 0 && endpoint.Mute) endpoint.Mute = false; }
+                    catch (System.Runtime.InteropServices.COMException) { }
+                }
+                else return false;
+                return true;
+            }
+            catch (Exception ex) when (ex is System.Runtime.InteropServices.COMException
+                or ObjectDisposedException or System.Runtime.InteropServices.InvalidComObjectException)
+            {
+                Application.Current?.Dispatcher.InvokeAsync(RefreshDevice);
+                return false;
+            }
         }
 
         private void UpdateDevice(MMDevice mmdevice)
@@ -205,7 +244,9 @@ namespace ModernFlyouts
                 device.AudioEndpointVolume.OnVolumeNotification -= AudioEndpointVolume_OnVolumeNotification;
             }
 
+            var previous = device;
             device = mmdevice;
+            if (previous != device) previous?.Dispose();
             if (device != null)
             {
                 try
@@ -223,7 +264,15 @@ namespace ModernFlyouts
 
         private void AudioEndpointVolume_OnVolumeNotification(AudioVolumeNotificationData data)
         {
-            UpdateVolume(data.MasterVolume * 100);
+            // Do not synchronously re-enter the dispatcher during an endpoint write.
+            float level = data.MasterVolume * 100;
+            bool muted = data.Muted;
+            var source = device;
+            Application.Current?.Dispatcher.InvokeAsync(() =>
+            {
+                if (source == device && device != null)
+                    UpdateVolume(level, muted);
+            });
         }
 
         private bool _isInCodeValueChange; //Prevents a LOOP between changing volume.
@@ -245,11 +294,11 @@ namespace ModernFlyouts
             e.Handled = true;
         }
 
-        private void UpdateVolume(double volume)
+        private void UpdateVolume(double volume, bool? muted = null)
         {
             Application.Current.Dispatcher.Invoke(() =>
             {
-                UpdateVolumeGlyph(volume);
+                UpdateVolumeGlyph(volume, muted);
                 volumeControl.textVal.Text = Math.Round(volume).ToString("00");
                 _isInCodeValueChange = true;
                 volumeControl.VolumeSlider.Value = volume;
@@ -260,9 +309,9 @@ namespace ModernFlyouts
             });
         }
 
-        private void UpdateVolumeGlyph(double volume)
+        private void UpdateVolumeGlyph(double volume, bool? muted)
         {
-            IsMuted = device == null || device.AudioEndpointVolume.Mute;
+            IsMuted = muted ?? (device == null || device.AudioEndpointVolume.Mute);
             if (!IsMuted)
             {
                 volumeControl.VolumeShadowGlyph.Visibility = Visibility.Visible;
@@ -378,6 +427,7 @@ namespace ModernFlyouts
             }
 
             client.DefaultDeviceChanged += Client_DefaultDeviceChanged;
+            if (enumerator != null) RefreshDevice();
 
             if (device != null)
             {

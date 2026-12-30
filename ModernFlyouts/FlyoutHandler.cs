@@ -140,6 +140,7 @@ namespace ModernFlyouts
             NativeFlyoutHandler.Instance.NativeFlyoutShown += (_, _) => OnNativeFlyoutShown();
             KeyboardHook = new KeyboardHook();
             KeyboardHook.KeyDown += OnAudioKeyDown;
+            KeyboardHook.HandleVolumeKey = HandleVolumeKey;
 
             #region App Data
 
@@ -326,14 +327,32 @@ namespace ModernFlyouts
             });
         }
 
+        private bool HandleVolumeKey(Key key)
+        {
+            if (!HasInitialized || UsesSystemFlyout || AudioFlyoutHelper == null ||
+                (!AudioFlyoutHelper.IsEnabled && defaultFlyout != DefaultFlyout.None))
+                return false;
+
+            // Do not consume a key when the endpoint is unavailable. Volume changes
+            // must happen once per repeat, even if rendering coalesces notifications.
+            if (!AudioFlyoutHelper.TryAdjustEndpoint(key))
+                return false;
+
+            if (UsesCustomFlyout)
+                Application.Current.Dispatcher.InvokeAsync(() =>
+                    ProcessFlyoutTrigger(new() { TriggerType = FlyoutTriggerType.Volume }));
+            return true;
+        }
+
         private void OnAudioKeyDown(Key key, int virtualKey)
         {
             // Some players consume media keys before a SHELLHOOK notification.
-            // Leave playback and volume changes to Windows and the active player.
+            // Playback remains with the active player. A failed volume change
+            // is left entirely to Windows.
+            if (UsesSystemFlyout) return;
             var type = key switch
             {
                 Key.MediaPlayPause or Key.MediaPreviousTrack or Key.MediaNextTrack or Key.MediaStop => FlyoutTriggerType.Media,
-                Key.VolumeUp or Key.VolumeDown or Key.VolumeMute => FlyoutTriggerType.Volume,
                 _ => (FlyoutTriggerType?)null
             };
             if (type.HasValue)
@@ -346,14 +365,17 @@ namespace ModernFlyouts
         private bool HasRecentTrigger(long milliseconds) =>
             prevTriggerData != null && Environment.TickCount64 - prevTriggerData.Timestamp < milliseconds;
 
-        private bool UsesCustomFlyout => defaultFlyout is DefaultFlyout.Windows10
-            or DefaultFlyout.Windows11 or DefaultFlyout.ModernFlyouts;
+        private bool UsesSystemFlyout => FlyoutPolicy.UseSystem(defaultFlyout,
+            OperatingSystem.IsWindowsVersionAtLeast(10, 0, 22000));
+
+        private bool UsesCustomFlyout => !UsesSystemFlyout && defaultFlyout != DefaultFlyout.None;
 
         private void OnNativeFlyoutShown()
         {
             if (UsesCustomFlyout)
             {
-                if (Handled())
+                if (Handled() || (AudioFlyoutHelper?.IsEnabled == true && HasRecentTrigger(250)
+                    && prevTriggerData.TriggerType is FlyoutTriggerType.Volume or FlyoutTriggerType.Media))
                     NativeFlyoutHandler.Instance.HideNativeFlyout();
 
                 if (HasRecentTrigger(250))
@@ -375,14 +397,11 @@ namespace ModernFlyouts
             {
                 NativeFlyoutHandler.Instance.HideNativeFlyout();
             }
-            else
-            {
-                NativeFlyoutHandler.Instance.ShowNativeFlyout();
-            }
         }
 
         internal void ProcessFlyoutTrigger(FlyoutTriggerData triggerData)
         {
+            if (!UsesCustomFlyout) return;
             // The keyboard hook, shell and native OSD may report the same press.
             if (HasRecentTrigger(60) && prevTriggerData.TriggerType == triggerData.TriggerType
                 && triggerData.TriggerType is FlyoutTriggerType.Media or FlyoutTriggerType.Volume)
@@ -450,7 +469,7 @@ namespace ModernFlyouts
             OnScreenFlyoutWindow.IsOpen = false;
             prevTriggerData = null;
             AudioFlyoutHelper?.RefreshLayout();
-            if (defaultFlyout == DefaultFlyout.WindowsDefault)
+            if (UsesSystemFlyout)
             {
                 NativeFlyoutHandler.Instance.ShowNativeFlyout();
             }

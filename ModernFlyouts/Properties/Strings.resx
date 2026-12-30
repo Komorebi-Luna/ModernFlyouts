@@ -504,9 +504,9 @@
     <value>Mute or unmute</value>
   </data>
   <data name="Enums.DefaultFlyout.Windows10" xml:space="preserve">
-    <value>Windows 10 style · Top left</value>
+    <value>Windows 10 · Metro (top left)</value>
   </data>
   <data name="Enums.DefaultFlyout.Windows11" xml:space="preserve">
-    <value>Windows 11 style · Bottom center</value>
+    <value>Windows 11 (native on Windows 11, simulated on Windows 10)</value>
   </data>
 </root>

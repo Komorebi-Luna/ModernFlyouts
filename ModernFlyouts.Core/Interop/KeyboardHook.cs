@@ -9,6 +9,11 @@ namespace ModernFlyouts.Core.Interop
     {
         public event KeyDownEventHandler KeyDown;
 
+        // Only volume commands are eligible. Pair a consumed key-down with its
+        // key-up, even if the user changes the selected style while holding it.
+        public Func<Key, bool> HandleVolumeKey { get; set; }
+        private readonly bool[] volumeKeys = new bool[3];
+
         public delegate void KeyDownEventHandler(Key key, int virtualKey);
 
         public event KeyUpEventHandler KeyUp;
@@ -48,6 +53,12 @@ namespace ModernFlyouts.Core.Interop
                 {
                     var vkcode = (int)((KBDLLHOOKSTRUCT)Marshal.PtrToStructure(lParam, typeof(KBDLLHOOKSTRUCT))).vkCode;
                     var key = KeyInterop.KeyFromVirtualKey(vkcode);
+                    if (vkcode is >= 0xAD and <= 0xAF)
+                    {
+                        bool handled = HandleVolumeKey?.Invoke(key) == true;
+                        volumeKeys[vkcode - 0xAD] = handled;
+                        if (handled) return (IntPtr)1;
+                    }
                     CurrentKey = key;
                     KeyDown?.Invoke(key, vkcode);
                 }
@@ -55,6 +66,11 @@ namespace ModernFlyouts.Core.Interop
                 {
                     var vkcode = (int)((KBDLLHOOKSTRUCT)Marshal.PtrToStructure(lParam, typeof(KBDLLHOOKSTRUCT))).vkCode;
                     var key = KeyInterop.KeyFromVirtualKey(vkcode);
+                    if (vkcode is >= 0xAD and <= 0xAF && volumeKeys[vkcode - 0xAD])
+                    {
+                        volumeKeys[vkcode - 0xAD] = false;
+                        return (IntPtr)1;
+                    }
                     CurrentKey = null;
                     KeyUp?.Invoke(key, vkcode);
                 }

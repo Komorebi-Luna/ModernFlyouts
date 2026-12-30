@@ -88,7 +88,7 @@
         </trans-unit>
         <trans-unit id="Enums.DefaultFlyout.ModernFlyouts" translate="yes" xml:space="preserve">
           <source>ModernFlyouts</source>
-          <target state="needs-review-translation" state-qualifier="mt-suggestion">ModernFlyouts</target>
+          <target state="needs-review-translation" state-qualifier="mt-suggestion">ModernFlyouts（自訂版面配置）</target>
         </trans-unit>
         <trans-unit id="Enums.DefaultFlyout.None" translate="yes" xml:space="preserve">
           <source>None</source>
@@ -513,12 +513,12 @@
           <target state="new">淡出動畫</target>
         </trans-unit>
         <trans-unit id="Enums.DefaultFlyout.Windows10" translate="yes" xml:space="preserve">
-          <source>Windows 10 style · Top left</source>
-          <target state="translated">Windows 10 樣式（左上角）</target>
+          <source>Windows 10 · Metro (top left)</source>
+          <target state="translated">Windows 10 · Metro（左上角）</target>
         </trans-unit>
         <trans-unit id="Enums.DefaultFlyout.Windows11" translate="yes" xml:space="preserve">
-          <source>Windows 11 style · Bottom center</source>
-          <target state="translated">Windows 11 樣式（底部置中）</target>
+          <source>Windows 11 (native on Windows 11, simulated on Windows 10)</source>
+          <target state="translated">Windows 11（Win11 使用系統，Win10 模擬底部置中）</target>
         </trans-unit>
       </group>
     </body>

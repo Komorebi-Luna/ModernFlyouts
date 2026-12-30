@@ -1,5 +1,15 @@
 # Release Notes
 
+## v0.10.0-beta.10 · 2026-12-30 · 完整设置与音量键接管 / Full settings and volume keys
+
+- 开始菜单入口直接请求打开原有完整设置窗口，保留常规、个性化、版式、四个模块和关于页。简易选择器不再是默认首页。保留原有设置、包标识、托盘与启动任务。
+- “Windows 10 · Metro”提供左上角竖向音量条和媒体卡片。“ModernFlyouts”继续使用自定义布局。选择“Windows 11”时，Windows 11（22000 起）交给系统，Windows 10 模拟底部居中布局。选择“Windows 默认”时使用系统行为。“无”只调节音量。
+- 支持的音量键改为在接管模式下由 Core Audio 调节默认输出设备，避免同一按键又触发系统控件。媒体播放快捷键仍由播放器处理。未接管或无可用设备时保留系统路径。设备变更及音量通知异步更新界面。保留原系统窗口检测路径以兼容其他硬件触发方式。
+- 版本 0.10.10.0，最低目标 17134。x86、x64、ARM64 包均自带相应桌面运行时。实验性 ARM32 包使用 ARM32 UWP 入口及 x86 桌面进程，仅适合同时支持这两项的旧款 Windows on Arm 桌面环境。Windows 11 24H2 起不支持 ARM32 应用，请使用 ARM64。纯 ARM32 系统、Mobile 和 IoT Core 不受支持。
+- 同一证书签署四包，提供架构选择、文件校验、证书安装及当前用户安装脚本。仅将公开证书加入本机“受信任的人”。
+- 已在 Windows 11 23H2 x64 上从 beta.9 覆盖安装并通过开始菜单激活，验证完整设置、退出重开、媒体卡片和播放控制。注入标准音量键事件并监测系统和软件窗口。x64 通过五种模式，x86 通过 Metro 和自定义模式。尚未在 Windows 10 1803、22H2、Windows 11 24H2、ARM 设备或第三方笔记本特殊热键上实测。
+- Start opens the original full settings. Custom volume modes handle supported keys once via Core Audio. Windows 11 mode defers to the Windows 11 shell and is emulated on Windows 10. The legacy ARM UWP entry point requires x86 desktop emulation and is experimental.
+
 ## v0.10.0-beta.9 · 2026-12-29 · UWP 控制修复 / Manager commands
 
 - 包含 beta.8 的蓝色启动页重复闪退修复。修复部分系统在启动参数前附加 `/InvokerPRAID: App` 时，管理页选项看似改变、实际浮层未切换的问题。

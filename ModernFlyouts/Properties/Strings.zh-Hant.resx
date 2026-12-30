@@ -73,7 +73,7 @@
     <value>關閉</value>
   </data>
   <data name="Enums.DefaultFlyout.ModernFlyouts" xml:space="preserve">
-    <value>ModernFlyouts</value>
+    <value>ModernFlyouts（自訂版面配置）</value>
   </data>
   <data name="Enums.DefaultFlyout.None" xml:space="preserve">
     <value>無</value>
@@ -369,9 +369,9 @@
     <value>垂直對齊</value>
   </data>
   <data name="Enums.DefaultFlyout.Windows10" xml:space="preserve">
-    <value>Windows 10 樣式（左上角）</value>
+    <value>Windows 10 · Metro（左上角）</value>
   </data>
   <data name="Enums.DefaultFlyout.Windows11" xml:space="preserve">
-    <value>Windows 11 樣式（底部置中）</value>
+    <value>Windows 11（Win11 使用系統，Win10 模擬底部置中）</value>
   </data>
 </root>

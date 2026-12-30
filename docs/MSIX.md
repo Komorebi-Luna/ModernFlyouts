@@ -1,11 +1,19 @@
 # 自签名 MSIX 安装说明
 
+## beta.10 多架构测试包
+
+完整解压带时间的 ZIP 后运行 `Install.cmd`。脚本选择架构并校验哈希，只有导入证书的操作请求管理员权限。详见[安装说明](Install-Classic.txt)和[验证范围](Beta10-Testing.md)。
+
+在 Windows 构建机上用 `scripts/Build-Manager.cmd` 分别编译 x64、x86、arm64、arm 入口并单独保留输出。ARM32 使用 Windows SDK 22621。每次调用 `scripts/Package-Uwp.ps1` 指定相同的签名指纹和对应的 `-Architecture`、`-LauncherPath`、`-OutputPath`。输出目录使用 `ModernFlyouts-<版本>-<架构>.msix` 和 `ModernFlyouts-<版本>.cer`，其中 arm 的文件名标为 ARM32。运行 `scripts/New-Installer.ps1 -Path <目录>` 生成固定哈希的安装脚本，再运行 `scripts/Test-Distribution.ps1 -Path <目录>`。不要分发私钥。
+
+## 以往版本的手动安装
+
 发布页同时提供两种安装方式：
 
 - **免安装 ZIP**（推荐，最简单）：解压后直接运行 `ModernFlyouts.exe`，不需要安装，也不需要证书。
 - **自签名 MSIX**（本文）：像普通应用一样安装到开始菜单，可在「设置 → 应用」里卸载；需要先信任随包附带的自签名证书。
 
-MSIX 发布者固定为 `CN=Komorebi-Luna`，包标识为 `KomorebiLuna.ModernFlyouts`，显示名为 `ModernFlyouts Classic`。证书是自签名的，每次 CI 构建都会重新生成，只用于证明安装包由本仓库的构建流程产生，不代表 Microsoft、上游项目或任何第三方的认可。
+MSIX 发布者固定为 `CN=Komorebi-Luna`，包标识为 `KomorebiLuna.ModernFlyouts`，显示名为 `ModernFlyouts Classic`。证书是自签名的，每次 CI 构建都会重新生成，需要独立核实证书与安装包来源，不代表 Microsoft、上游项目或任何第三方的认可。
 
 ## 发布页上的文件
 
@@ -43,11 +51,7 @@ MSIX 发布者固定为 `CN=Komorebi-Luna`，包标识为 `KomorebiLuna.ModernFl
   Get-AppxPackage KomorebiLuna.ModernFlyouts | Remove-AppxPackage
   ```
 
-- 不再使用时可以一并删除证书（可选）：管理员 PowerShell 运行
-
-  ```powershell
-  Get-ChildItem Cert:\LocalMachine\TrustedPeople | Where-Object Subject -eq 'CN=Komorebi-Luna' | Remove-Item
-  ```
+- 不再使用时，可在 certlm.msc 的“受信任的人”里按指纹定位本次证书并单独移除。
 
 ## 升级与常见问题
 
