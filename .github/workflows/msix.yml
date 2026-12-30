@@ -6,6 +6,10 @@ on:
       - 'v*'
   workflow_dispatch:
     inputs:
+      launchers:
+        description: Build just the native UWP entry points
+        type: boolean
+        default: false
       publish:
         description: 'Upload the built MSIX to the GitHub Release of the dispatched tag'
         type: boolean
@@ -15,7 +19,28 @@ permissions:
   contents: write
 
 jobs:
+  launchers:
+    if: inputs.launchers == true
+    permissions:
+      contents: read
+    runs-on: windows-2022
+    strategy:
+      fail-fast: false
+      matrix:
+        arch: [x86, x64, arm, arm64]
+    steps:
+      - uses: actions/checkout@v4
+      - name: Compile Windows entry point
+        shell: cmd
+        run: scripts\Build-Manager.cmd ${{ matrix.arch }}
+      - uses: actions/upload-artifact@v4
+        with:
+          name: manager-${{ matrix.arch }}
+          path: artifacts/manager/ModernFlyouts.Manager.exe
+          if-no-files-found: error
+
   msix:
+    if: inputs.launchers != true
     runs-on: windows-2022
     env:
       CERT_SUBJECT: CN=Komorebi-Luna

@@ -31,8 +31,8 @@ struct App : ApplicationT<App>
     struct Option { wchar_t const* group; wchar_t const* zh; wchar_t const* en; };
     static constexpr Option styles[] = {
         { L"WindowsDefault", L"Windows 默认", L"Windows default" },
-        { L"Windows10", L"Windows 10 样式（左上角）", L"Windows 10 style · Top left" },
-        { L"Windows11", L"Windows 11 样式（底部居中）", L"Windows 11 style · Bottom center" },
+        { L"Windows10", L"Windows 10 · Metro（左上角）", L"Windows 10 style · Top left" },
+        { L"Windows11", L"Windows 11（Win11 原生 / Win10 模拟）", L"Windows 11 · Native on Windows 11" },
         { L"ModernFlyouts", L"ModernFlyouts（自定义布局）", L"ModernFlyouts · Custom layout" },
         { L"None", L"无", L"None" }
     };
@@ -77,9 +77,39 @@ struct App : ApplicationT<App>
         launching = false;
     }
 
+    // Start-menu activation opens the original full settings window. The optional
+    // quick view is retained for explicit /quick activations only.
+    fire_and_forget OpenSettings()
+    {
+        auto lifetime = get_strong();
+        if (launching) co_return;
+        launching = true;
+        try
+        {
+            co_await FullTrustProcessLauncher::LaunchFullTrustProcessForCurrentAppAsync(L"Settings");
+            Application::Current().Exit();
+        }
+        catch (hresult_error const& error)
+        {
+            launching = false;
+            auto window = Window::Current();
+            TextBlock message;
+            message.Margin({ 24, 24, 24, 24 });
+            message.TextWrapping(TextWrapping::Wrap);
+            message.Text(hstring(L"ModernFlyouts · ") + error.message());
+            window.Content(message);
+            window.Activate();
+        }
+    }
+
     void OnLaunched(Activation::LaunchActivatedEventArgs const& args)
     {
         if (args.PrelaunchActivated()) return;
+        if (args.Arguments() != L"/quick")
+        {
+            OpenSettings();
+            return;
+        }
         auto window = Window::Current();
         try
         {
