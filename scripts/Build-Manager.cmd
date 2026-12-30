@@ -4,7 +4,10 @@ for /f "usebackq tokens=*" %%i in (`"%ProgramFiles(x86)%\Microsoft Visual Studio
 if not defined VSROOT exit /b 1
 set "target=%~1"
 if not defined target set "target=x64"
-call "%VSROOT%\Common7\Tools\VsDevCmd.bat" -arch=%target% -host_arch=x64
+rem SDK 26100 dropped C++/WinRT support for ARM32.
+set "sdk="
+if /i "%target%"=="arm" set "sdk=-winsdk=10.0.22621.0"
+call "%VSROOT%\Common7\Tools\VsDevCmd.bat" -arch=%target% -host_arch=x64 %sdk%
 if errorlevel 1 exit /b 1
 cd /d "%~dp0.."
 if not exist artifacts\manager mkdir artifacts\manager
